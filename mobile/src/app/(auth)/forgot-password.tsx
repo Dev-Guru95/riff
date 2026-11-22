@@ -15,8 +15,8 @@ import { Link } from "expo-router";
 
 import { api } from "@/api/client";
 import { errorMessage } from "@/api/errors";
-import { Button, Card, Field, Screen, Text } from "@/components/ui";
-import { colors, fonts } from "@/theme/tokens";
+import { Button, Card, Field, RiffLockup, Screen, Text } from "@/components/ui";
+import { colors } from "@/theme/tokens";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -45,9 +45,10 @@ export default function ForgotPassword() {
   return (
     <Screen edges="all" contentStyle={styles.wrap}>
       <Card style={styles.card}>
-        <Text style={styles.mark} accessibilityRole="header">
-          <Text style={{ color: colors.brand }}>●</Text> Riff
-        </Text>
+        {/* The approved primary lockup, matching the web's auth card. */}
+        <View style={styles.mark} accessibilityRole="header" accessibilityLabel="Riff">
+          <RiffLockup height={26} tone="inverted" clear={{ b: 1 }} />
+        </View>
 
         {sent ? (
           <>
@@ -121,6 +122,7 @@ export default function ForgotPassword() {
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, justifyContent: "center" },
   card: { padding: 32, width: "100%", maxWidth: 384, alignSelf: "center" },
-  mark: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 28, color: colors.foreground, marginBottom: 24 },
+  // No marginBottom: the lockup's clear-space zone supplies the gap.
+  mark: { alignSelf: "flex-start" },
   switch: { flexDirection: "row", justifyContent: "center", marginTop: 20, flexWrap: "wrap" },
 });

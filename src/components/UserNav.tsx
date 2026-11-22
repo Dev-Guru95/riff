@@ -122,7 +122,7 @@ export function UserNav({
       {/* Mobile / tablet top bar */}
       <div className="lg:hidden sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]/90 backdrop-blur">
         <div className="px-4 h-14 flex items-center justify-between gap-3">
-          <Wordmark href="/dashboard" />
+          <Wordmark href="/dashboard" clear={{ l: 1, r: 1 }} />
           <div className="flex items-center gap-1">
             {email && <NotificationBell />}
             <button
@@ -152,8 +152,8 @@ export function UserNav({
 
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-60 shrink-0 border-r border-[var(--border)] p-4 flex-col gap-0.5 sticky top-0 h-screen overflow-y-auto">
-        <div className="flex items-center justify-between gap-2 mb-5 px-2">
-          <Wordmark href="/dashboard" />
+        <div className="flex items-center justify-between gap-2 px-2">
+          <Wordmark href="/dashboard" height={24} clear={{ r: 1, b: 1 }} />
           {email && <NotificationBell />}
         </div>
         {links.map(itemLink)}

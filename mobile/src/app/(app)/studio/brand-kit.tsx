@@ -130,13 +130,13 @@ function Editor({ initial }: { initial: BrandKitDTO }) {
             size="sm"
             variant="ghost"
             disabled={palette.length >= 24}
-            onPress={() => setPalette((c) => [...c, { name: "", hex: "#8b5cf6" }])}
+            onPress={() => setPalette((c) => [...c, { name: "", hex: "#7a5af8" }])}
           />
         }
       >
         <View style={{ gap: 8 }}>
           {palette.map((c, i) => {
-            const swatch = /^#[0-9a-fA-F]{6}$/.test(c.hex) ? c.hex : colors.brand; // the web color input falls back to #8b5cf6
+            const swatch = /^#[0-9a-fA-F]{6}$/.test(c.hex) ? c.hex : colors.brand; // the web color input falls back to #7a5af8
             return (
               <View key={i} style={s.row}>
                 <View style={[s.swatch, { backgroundColor: swatch }]} accessibilityLabel={`Colour ${c.hex}`} />

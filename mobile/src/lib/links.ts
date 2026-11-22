@@ -63,8 +63,10 @@ export async function openLink(pathOrUrl: string) {
 /** In-app browser tab (Chrome Custom Tab / SFSafariViewController). */
 export function openInBrowser(url: string) {
   return WebBrowser.openBrowserAsync(url, {
-    toolbarColor: "#0a0a0f",
-    controlsColor: "#8b5cf6",
+    // Ink Black / Soft Purple, matching :root in the web's globals.css. Literal
+    // values because expo-web-browser needs plain hex, not a token reference.
+    toolbarColor: "#050505",
+    controlsColor: "#7a5af8",
     presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
   });
 }

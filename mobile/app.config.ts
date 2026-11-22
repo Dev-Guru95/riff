@@ -29,7 +29,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: "./assets/images/icon.png",
   scheme: "riff",
   userInterfaceStyle: "dark",
-  backgroundColor: "#0a0a0f",
+  backgroundColor: "#050505",
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
     buildNumber: "1",
@@ -42,7 +42,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Must stay above the WebView app's versionCode (1).
     versionCode: 2,
     adaptiveIcon: {
-      backgroundColor: "#0a0a0f",
+      backgroundColor: "#050505",
       foregroundImage: "./assets/images/android-icon-foreground.png",
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
@@ -78,7 +78,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#0a0a0f",
+        backgroundColor: "#050505",
         image: "./assets/images/splash-icon.png",
         imageWidth: 140,
       },

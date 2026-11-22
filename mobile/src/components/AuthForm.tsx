@@ -9,8 +9,8 @@ import { useAuth } from "@/auth/AuthProvider";
 import { errorMessage } from "@/api/errors";
 import { absoluteUrl } from "@/config/env";
 import { openInBrowser } from "@/lib/links";
-import { colors, fonts } from "@/theme/tokens";
-import { Button, Card, Field, Screen, Text } from "./ui";
+import { colors } from "@/theme/tokens";
+import { Button, Card, Field, RiffLockup, Screen, Text } from "./ui";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -55,10 +55,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <Screen edges="all" contentStyle={styles.wrap}>
       <Card style={styles.card}>
-        {/* The web's auth card uses the "● Riff" text mark, not the blackletter wordmark. */}
-        <Text style={styles.mark} accessibilityRole="header">
-          <Text style={{ color: colors.brand }}>●</Text> Riff
-        </Text>
+        {/* The approved primary lockup, matching the web's auth card. */}
+        <View style={styles.mark} accessibilityRole="header" accessibilityLabel="Riff">
+          <RiffLockup height={26} tone="inverted" clear={{ b: 1 }} />
+        </View>
         <Text variant="title">{mode === "login" ? "Welcome back" : "Create your account"}</Text>
         <Text variant="small" style={{ marginTop: 4, marginBottom: 24 }}>
           {mode === "login" ? "Pick up where you left off." : "Start your artist growth journey."}
@@ -187,7 +187,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, justifyContent: "center" },
   card: { padding: 32, width: "100%", maxWidth: 384, alignSelf: "center" },
-  mark: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 28, color: colors.foreground, marginBottom: 24 },
+  // No marginBottom: the lockup's clear-space zone supplies the gap.
+  mark: { alignSelf: "flex-start" },
   switch: { flexDirection: "row", justifyContent: "center", marginTop: 20, flexWrap: "wrap" },
   forgot: { alignSelf: "flex-end", paddingVertical: 6, marginTop: -4 },
   footer: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap", columnGap: 20, rowGap: 8, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.border },

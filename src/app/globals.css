@@ -1,15 +1,39 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   RIFF brand tokens — see New-brand/RIFF Brand Guidelines.pdf
+   Core palette (the four approved colours, used verbatim):
+     Neon Magenta  #D946EF    Soft Purple  #7A5AF8
+     Ink Black     #050505    Crisp White  #FFFFFF
+   Everything else below is a neutral or functional colour derived from that
+   core: the surfaces are Ink Black lifted in steps with a faint violet cast so
+   cards separate without introducing a fifth hue.
+   --------------------------------------------------------------------------- */
+
 :root {
-  --background: #0a0a0f;
-  --surface: #14141c;
-  --surface-2: #1c1c28;
-  --border: #2a2a3a;
-  --foreground: #ededf2;
-  --muted: #9a9ab0;
-  --brand: #8b5cf6;
-  --brand-2: #ec4899;
-  --accent: #22d3ee;
+  /* Core brand */
+  --brand: #7a5af8; /* Soft Purple — primary actions, focus, progress */
+  --brand-2: #d946ef; /* Neon Magenta — the gradient partner and attention colour */
+  --ink: #050505; /* Ink Black */
+  --white: #ffffff; /* Crisp White */
+
+  /* The brand gradient: Soft Purple → Neon Magenta. One definition, so every
+     button, bar and panel that carries it stays identical. */
+  --gradient-brand: linear-gradient(135deg, var(--brand), var(--brand-2));
+
+  /* Surfaces, stepped up from Ink Black */
+  --background: #050505;
+  --surface: #111118;
+  --surface-2: #1b1b26;
+  --border: #2b2b3b;
+  --foreground: #ffffff;
+  --muted: #9c9cb4;
+
+  /* Functional colours. `--accent` is a tint of Soft Purple rather than a
+     fifth hue: it marks links and inline actions, and stays distinguishable
+     from both core colours where the two sit side by side (board labels,
+     priority dots). */
+  --accent: #c4b5fd;
   --success: #34d399;
   --warning: #fbbf24;
 }
@@ -26,7 +50,11 @@
   --color-accent: var(--accent);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --font-sans: var(--font-geist-sans);
+  --color-ink: var(--ink);
+  /* Inter — secondary body copy and dense interface (brand guide, p.7). */
+  --font-sans: var(--font-inter);
+  /* Exo 2 — primary display and structure headers (brand guide, p.7). */
+  --font-display: var(--font-exo2);
 }
 
 body {
@@ -35,10 +63,74 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+/* Headings carry the display face. Exo 2 is the brand's structural voice, so
+   it applies to every heading level rather than being opted into per page —
+   that is what keeps the type consistent across dashboards, lessons, the
+   studio and admin without touching a hundred components.
+
+   These sit in `base` deliberately. Unlayered rules beat every Tailwind
+   utility regardless of specificity, so an unlayered `h1` would silently
+   swallow a `font-mono` or `tracking-*` written on a heading. In `base` the
+   utilities layer still wins, which is what a caller expects. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  /* Same reasoning: an attribute selector here would outrank `accent-*`. */
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  progress {
+    accent-color: var(--brand);
+  }
+}
+
+/* The brand's eyebrow label: small, spaced, upper-case, in a brand colour.
+   Used above section titles exactly as the guideline deck uses it. */
+.eyebrow {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-2);
+}
+
+::selection {
+  background: var(--brand-2);
+  color: var(--white);
+}
+
+/* Brand gradient as text fill, for the one accented word in a headline. */
+.text-gradient-brand {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The brand's panels are generously rounded (see the Visual Application page
+   of the guide — every tile on the app mock is a soft rectangle). */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
+}
+
+/* Hero / feature panel carrying the brand gradient, as used for the headline
+   tiles in the brand deck's app mock. Text on it is always Crisp White. */
+.card-brand {
+  background: var(--gradient-brand);
+  border: none;
+  border-radius: 1rem;
+  color: var(--white);
 }
 .btn {
   display: inline-flex;
@@ -55,8 +147,8 @@ body {
   border: none;
 }
 .btn-primary {
-  background: linear-gradient(135deg, var(--brand), var(--brand-2));
-  color: white;
+  background: var(--gradient-brand);
+  color: var(--white);
 }
 .btn-primary:hover { opacity: 0.9; }
 .btn-ghost {
@@ -66,6 +158,14 @@ body {
 }
 .btn-ghost:hover { background: var(--border); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Keyboard focus is a brand-magenta ring on every control, so the focus state
+   reads the same whether it lands on a button, a pill or a field. */
+.btn:focus-visible,
+.pill:focus-visible,
+.field:focus-visible {
+  outline: 2px solid var(--brand-2);
+  outline-offset: 2px;
+}
 
 /* Filter tab pills — the row of All / Open / Dismissed / Resolved controls.
    Exposed as a class rather than a component because some filter rows are
@@ -128,7 +228,8 @@ body {
 }
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--brand), var(--accent));
+  /* The brand gradient, run along the bar rather than diagonally. */
+  background: linear-gradient(90deg, var(--brand), var(--brand-2));
   transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -209,5 +310,154 @@ body {
   .btn:active,
   .pill:active {
     transform: scale(0.97);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Print / "Save as PDF"
+   Used by the team feedback form (/feedback) and the responses at
+   /admin/feedback: the browser's print dialog is the PDF export, so the page
+   has to come out on white paper without the nav, the buttons or the dark
+   surfaces that would print as a solid block of ink.
+   --------------------------------------------------------------------------- */
+
+/* `.print-hide` marks what only makes sense on screen — nav wrappers, the
+   submit row, the export links. It has no on-screen styles of its own. */
+
+@media print {
+  .print-hide,
+  nav,
+  aside {
+    display: none !important;
+  }
+
+  :root {
+    --background: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #ffffff;
+    --border: #cccccc;
+    --foreground: #111111;
+    --muted: #555555;
+    /* On paper the page is Crisp White, so the brand colours step down to the
+       darker end of their range — the screen tints are invisible on white. */
+    --brand: #5b3fd1;
+    --brand-2: #a21caf;
+    --accent: #5b3fd1;
+  }
+
+  body {
+    background: #fff;
+    color: #111;
+  }
+
+  /* A response at /admin/feedback must not be split across two sheets. */
+  .card {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+
+  /* The feedback form is the opposite case. Holding its five section cards
+     whole pushed each one onto a sheet of its own — seven pages, most of them
+     half empty. So the sections flow and only an individual question is kept
+     together, which is the unit a reader actually needs intact. */
+  form .card {
+    break-inside: auto;
+  }
+
+  form fieldset,
+  form label {
+    break-inside: avoid;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  a[href]::after {
+    content: "";
+  }
+
+  /* --- Fitting the feedback form onto two sheets ---------------------------
+     The screen layout is sized for comfortable tapping, which on paper is
+     wasted room. These rules compress the type and the padding so each half
+     of the form clears one sheet with margin to spare; the forced break
+     between the halves comes from `break-after-page` on the Ratings section
+     (see the page budget in src/lib/feedback-form.ts). Everything here is
+     print-only, so the on-screen form is untouched. */
+
+  html {
+    font-size: 12px;
+  }
+
+  @page {
+    margin: 10mm;
+  }
+
+  .card {
+    padding: 0.5rem 0.65rem;
+    margin-bottom: 0;
+  }
+
+  /* The `space-y-5` gaps between cards, and between questions inside one. */
+  form > * + *,
+  .card .space-y-5 > * + * {
+    margin-top: 0.25rem;
+  }
+
+  /* A written answer is filled in by hand on paper, so the box keeps real
+     ruled space — but three screen rows each is more than two sheets carry. */
+  textarea {
+    min-height: 1.45rem;
+  }
+
+  /* The gap under a section heading, and the section blurbs. The blurbs are
+     on-screen hand-holding: "1 = poor, 5 = excellent" is already obvious from
+     the Poor…Excellent captions on the first rating row. */
+  form .card > .space-y-5 {
+    margin-top: 0.4rem;
+  }
+  form .card > p {
+    display: none;
+  }
+
+  /* 40px rating buttons are a thumb target, not a legibility requirement. */
+  form fieldset[data-qtype="rating"] label {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  /* Two columns of options on paper, tightly packed. The type stays at its
+     screen size; what shrinks is the space around it, which is the part a
+     reader does not need. */
+  form [data-optiongrid] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.15rem;
+  }
+
+  /* An option box only has to stay legible, not stay tappable. */
+  fieldset label {
+    padding-top: 0.05rem;
+    padding-bottom: 0.05rem;
+  }
+
+  /* A rating is a label and five buttons — on screen they stack for thumbs,
+     on paper they ride on one line. Done with inline flow rather than by
+     flexing the fieldset, because a fieldset's anonymous content box makes
+     flex behaviour there inconsistent between engines. */
+  form fieldset[data-qtype="rating"] legend > div {
+    display: inline;
+  }
+  form fieldset[data-qtype="rating"] > div {
+    display: inline-flex;
+    margin-top: 0;
+    vertical-align: middle;
+  }
+
+  /* Same trick for a written answer: the prompt and its hint read as one line
+     above the box instead of two. */
+  form label[data-qtype="long"] > div,
+  form label[data-qtype="long"] > p {
+    display: inline;
   }
 }

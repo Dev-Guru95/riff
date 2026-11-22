@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RiffLockup } from "@/components/Logo";
 import { ResetPasswordForm } from "./ResetPasswordForm";
 
 /**
@@ -20,8 +21,10 @@ export default async function ResetPasswordPage({
   return (
     <main className="flex-1 flex items-center justify-center px-4 py-16">
       <div className="card p-8 w-full max-w-sm">
-        <Link href="/" className="font-bold text-lg flex items-center gap-2 mb-6">
-          <span className="text-[var(--brand)]">●</span> Riff
+        <Link href="/" className="flex items-center">
+          {/* The card's p-8 (32px) already exceeds the 26px zone on the top,
+              left and right, so only the gap down to the heading is added. */}
+          <RiffLockup height={26} tone="inverted" title="Riff" clear={{ b: 1 }} />
         </Link>
 
         {token ? (

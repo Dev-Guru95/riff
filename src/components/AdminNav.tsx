@@ -98,7 +98,7 @@ export function AdminNav({
       {/* Mobile / tablet top bar */}
       <div className="lg:hidden sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]/90 backdrop-blur">
         <div className="px-4 h-14 flex items-center justify-between gap-3">
-          <Wordmark href="/admin" suffix="admin" />
+          <Wordmark href="/admin" suffix="admin" clear={{ l: 1, r: 1 }} />
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -125,8 +125,8 @@ export function AdminNav({
 
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-60 shrink-0 border-r border-[var(--border)] p-4 flex-col gap-0.5 sticky top-0 h-screen overflow-y-auto">
-        <div className="mb-5 px-2">
-          <Wordmark href="/admin" suffix="admin" />
+        <div className="px-2">
+          <Wordmark href="/admin" suffix="admin" height={24} clear={{ r: 1, b: 1 }} />
         </div>
         {items.map(itemLink)}
         <div className="mt-auto">{footer}</div>

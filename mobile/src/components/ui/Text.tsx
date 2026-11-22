@@ -6,9 +6,11 @@ type Variant = "title" | "heading" | "body" | "small" | "caption" | "label" | "o
 type Weight = "regular" | "medium" | "semibold" | "bold";
 
 const VARIANTS: Record<Variant, TextStyle> = {
-  // Page title: 24 bold, tight leading (web .text-2xl font-bold)
-  title: { ...scale["2xl"], fontFamily: fonts.bold, color: colors.foreground },
-  heading: { ...scale.lg, fontFamily: fonts.semibold, color: colors.foreground },
+  // Page title: 24 bold, tight leading (web .text-2xl font-bold). Titles and
+  // headings take Exo 2, matching the web rule that gives the display face to
+  // every heading level (see h1-h6 in src/app/globals.css).
+  title: { ...scale["2xl"], fontFamily: fonts.display, color: colors.foreground, letterSpacing: -0.35 },
+  heading: { ...scale.lg, fontFamily: fonts.displaySemibold, color: colors.foreground, letterSpacing: -0.25 },
   body: { ...scale.sm, fontFamily: fonts.regular, color: colors.foreground },
   small: { ...scale.sm, fontFamily: fonts.regular, color: colors.muted },
   caption: { ...scale.xs, fontFamily: fonts.regular, color: colors.muted },

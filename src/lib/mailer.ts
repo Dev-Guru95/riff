@@ -79,12 +79,18 @@ export function passwordResetEmail(resetUrl: string, expiresMinutes: number) {
     APP_URL,
   ].join("\n");
 
+  // Mail clients render on their own (usually white) background and strip
+  // <style>, so the brand is applied inline here: the standard full-colour
+  // lockup as a PNG — SVG is blocked by Outlook and Gmail — and a deeper cut
+  // of Soft Purple on the button, because the on-screen tint does not hold
+  // white text against white paper.
   const html = `
 <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">
+  <img src="${APP_URL}/brand/logo/lockup-horizontal-color.png" alt="Riff" width="140" height="52" style="display:block;border:0;margin:0 0 24px">
   <h1 style="font-size:20px;margin:0 0 16px">Reset your Riff password</h1>
   <p style="margin:0 0 16px;line-height:1.5">Someone asked to reset the password on your Riff account.</p>
   <p style="margin:0 0 24px">
-    <a href="${resetUrl}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Choose a new password</a>
+    <a href="${resetUrl}" style="display:inline-block;background:#5b3fd1;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Choose a new password</a>
   </p>
   <p style="margin:0 0 16px;line-height:1.5;color:#555;font-size:14px">
     This link expires in ${expiresMinutes} minutes and can only be used once.

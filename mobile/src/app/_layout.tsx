@@ -5,11 +5,15 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 // Per-weight imports: the packages' index files would bundle every weight.
-import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular";
-import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
-import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
-import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
-import { PirataOne_400Regular } from "@expo-google-fonts/pirata-one/400Regular";
+// Inter carries the interface, Exo 2 the headings — the two brand faces
+// (RIFF Brand Guidelines, p.7). The wordmark is vector artwork now, so no
+// display face is loaded for it.
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
+import { Exo2_600SemiBold } from "@expo-google-fonts/exo-2/600SemiBold";
+import { Exo2_700Bold } from "@expo-google-fonts/exo-2/700Bold";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -62,11 +66,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Geist_400Regular,
-    Geist_500Medium,
-    Geist_600SemiBold,
-    Geist_700Bold,
-    PirataOne_400Regular,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Exo2_600SemiBold,
+    Exo2_700Bold,
   });
 
   useEffect(() => wireAppFocus(), []);

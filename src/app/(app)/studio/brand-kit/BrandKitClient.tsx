@@ -58,12 +58,12 @@ export function BrandKitClient({ initial }: { initial: BrandKitDTO }) {
       <section className="card p-4 mb-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-semibold text-sm">Colour palette</h2>
-          <button className="btn btn-ghost text-xs py-1 px-2" onClick={() => setColors((c) => [...c, { name: "", hex: "#8b5cf6" }])}>+ Colour</button>
+          <button className="btn btn-ghost text-xs py-1 px-2" onClick={() => setColors((c) => [...c, { name: "", hex: "#7a5af8" }])}>+ Colour</button>
         </div>
         <div className="grid sm:grid-cols-2 gap-2">
           {colors.map((c, i) => (
             <div key={i} className="flex items-center gap-2">
-              <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(c.hex) ? c.hex : "#8b5cf6"} onChange={(e) => setColors((cs) => cs.map((x, j) => (j === i ? { ...x, hex: e.target.value } : x)))} className="h-8 w-10 rounded bg-transparent border border-[var(--border)]" />
+              <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(c.hex) ? c.hex : "#7a5af8"} onChange={(e) => setColors((cs) => cs.map((x, j) => (j === i ? { ...x, hex: e.target.value } : x)))} className="h-8 w-10 rounded bg-transparent border border-[var(--border)]" />
               <input value={c.hex} onChange={(e) => setColors((cs) => cs.map((x, j) => (j === i ? { ...x, hex: e.target.value } : x)))} className="w-24 text-xs bg-[var(--surface-2)] border border-[var(--border)] rounded px-2 py-1.5 outline-none" />
               <input value={c.name} placeholder="Name" onChange={(e) => setColors((cs) => cs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className="flex-1 text-xs bg-[var(--surface-2)] border border-[var(--border)] rounded px-2 py-1.5 outline-none" />
               <button className="text-[var(--muted)] hover:text-[var(--brand-2)]" onClick={() => setColors((cs) => cs.filter((_, j) => j !== i))}>✕</button>
