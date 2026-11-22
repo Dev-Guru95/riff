@@ -15,7 +15,7 @@
 
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack } from "expo-router";
 
 import { api } from "@/api/client";
 import { ApiError, errorMessage } from "@/api/errors";
@@ -39,9 +39,9 @@ function Row({ label, value, tone, strong }: { label: string; value: string; ton
 }
 
 export default function Checkout() {
-  const params = useLocalSearchParams<{ plan?: string }>();
-  // Pro is the only purchasable plan; anything else in the deep link
-  // resolves to it rather than opening a checkout for a retired tier.
+  // Pro is the only purchasable plan, so the ?plan= on the deep link is
+  // deliberately not read: anything that arrives resolves to Pro rather than
+  // opening a checkout for a retired tier.
   const plan: PlanKey = "pro";
 
   const query = useApiQuery<BillingResponse>("/api/mobile/billing");

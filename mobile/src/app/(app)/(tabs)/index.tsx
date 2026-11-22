@@ -232,7 +232,11 @@ const styles = StyleSheet.create({
   certIcon: { fontSize: 24, lineHeight: 32 },
   milestone: { flexDirection: "row", alignItems: "center", gap: 12 },
   mEmoji: { fontSize: 20, lineHeight: 28 },
-  locked: { opacity: 0.5, filter: [{ grayscale: 1 }] },
+  // The CSS string form, not the array form: TextStyle inherits `filter` from
+  // ViewStyle through both TextStyleIOS and TextStyleAndroid, and the repeated
+  // declaration collapses the union down to `string`, so the array is a type
+  // error on a Text. processFilter parses both to the same thing.
+  locked: { opacity: 0.5, filter: "grayscale(1)" },
   certStrip: {
     flexDirection: "row",
     alignItems: "center",
