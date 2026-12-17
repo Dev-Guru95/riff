@@ -1,14 +1,8 @@
 import { requirePageSession } from "@/lib/auth";
 import { getPlan } from "@/lib/entitlements";
 import { isStripeConfigured, BILLING_CURRENCY, sellableIntervals } from "@/lib/stripe";
-import {
-  PROMO,
-  isPromoActive,
-  planPrices,
-  promoDaysLeft,
-  promoEndsAt,
-  type PaidPlanKey,
-} from "@/lib/pricing";
+import { planPrices, type PaidPlanKey } from "@/lib/pricing";
+import { buildPromoView } from "@/lib/promo-view";
 import { FEATURE_GROUPS, PLAN_HIGHLIGHTS, PLAN_META, type PlanKeyLike } from "@/lib/plan-features";
 import { PlansClient, type PlanCard } from "./PlansClient";
 
@@ -42,19 +36,7 @@ export default async function PricingPage() {
     <PlansClient
       plans={plans}
       groups={FEATURE_GROUPS}
-      promo={{
-        active: isPromoActive(now),
-        name: PROMO.name,
-        badge: PROMO.badge,
-        tagline: PROMO.tagline,
-        // Formatted on the server so the markup it hydrates into matches.
-        endsAtLabel: promoEndsAt().toLocaleDateString("en-US", {
-          month: "long",
-          day: "numeric",
-          timeZone: "UTC",
-        }),
-        daysLeft: promoDaysLeft(now),
-      }}
+      promo={buildPromoView(now)}
       // A historical Premium row resolves to Pro-level access, and Pro is the
       // card it should light up - there is no Premium card to highlight.
       currentPlan={currentPlan === "premium" ? "pro" : currentPlan}

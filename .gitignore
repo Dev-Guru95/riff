@@ -54,3 +54,10 @@ next-env.d.ts
 
 # Generated handover archive
 handover-package.zip
+
+# generated standalone feedback form (scripts/build-static-feedback.ts)
+/dist-static/
+
+# Secrets pasted in by hand. Never commit these.
+whop-api-key.txt
+*-api-key.txt

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { isCountryCode, isGenre, MAX_GENRES } from "@/lib/profile-options";
 import { parseBody, ok, fail, withRoute } from "@/lib/api";
+import { refreshUserScore } from "@/lib/leaderboard";
 
 /**
  * The artist's own profile. Until this existed nothing could write
@@ -72,6 +73,11 @@ export const PATCH = withRoute(async (req: Request) => {
       },
     });
   }
+
+  // Stage name, country and genres are all denormalised onto the leaderboard
+  // row, and the country/genre ranks are the whole point of setting them — so
+  // the board has to follow the edit rather than wait for the next refresh.
+  await refreshUserScore(session.id);
 
   const user = await prisma.user.findUnique({
     where: { id: session.id },

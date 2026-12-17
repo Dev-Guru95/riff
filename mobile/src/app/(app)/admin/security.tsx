@@ -126,6 +126,9 @@ function MfaManager({ enabled }: { enabled: boolean }) {
                 size="sm"
                 onPress={async () => {
                   try {
+                    // Deliberately not safeLinkUrl: otpauth: is the point —
+                    // it hands the secret to an authenticator app. The value is
+                    // built by riff's own /api/admin/2fa, never by a person.
                     await Linking.openURL(setup.otpauth);
                   } catch {
                     toast("No authenticator app found. Copy the secret and enter it manually.", "error");

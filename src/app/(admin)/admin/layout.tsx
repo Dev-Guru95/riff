@@ -13,6 +13,8 @@ const NAV: AdminNavItem[] = [
   { href: "/admin/users", label: "Users", icon: "user" },
   { href: "/admin/coupons", label: "Coupons", icon: "ticket" },
   { href: "/admin/content", label: "AI Content", icon: "sparkles" },
+  { href: "/admin/support", label: "Support", icon: "lifebuoy" },
+  { href: "/admin/feedback", label: "Team Feedback", icon: "inbox" },
   { href: "/admin/security", label: "Security", icon: "lock" },
 ];
 

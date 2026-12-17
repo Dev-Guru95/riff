@@ -128,6 +128,7 @@ Committed and ordered under `prisma/migrations/`. Create with `pnpm db:migrate`.
 | Platform | `prisma.ts`, `api.ts`, `auth.ts`, `mfa.ts`, `crypto.ts`, `ratelimit.ts`, `constants.ts`, `admin.ts` |
 | Learning | `enrollment.ts`, `progression.ts`, `markdown.ts`, `import/` |
 | Gamification | `gamification.ts`, `achievements.ts`, `leaderboard.ts`, `missions.ts`, `milestones.ts`, `rewards.ts`, `certificates.ts` |
+| Capacity & hardening | `docs/CAPACITY.md` — what the December 2026 load test and Snyk scan changed, and the server settings that are not in this repository |
 | AI | `ai-coach.ts`, `ai-review.ts`, `deepseek.ts`, `caption.ts` |
 | Social / audit | `social.ts`, `social-providers.ts`, `audit.ts` |
 | Community | `community.ts`, `share.ts`, `notifications.ts`, `events.ts` |

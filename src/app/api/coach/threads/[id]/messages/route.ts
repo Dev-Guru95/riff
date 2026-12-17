@@ -4,7 +4,8 @@ import { getSession, isNativeClient } from "@/lib/auth";
 import { buildCoachContext, coachReply } from "@/lib/ai-coach";
 import { track } from "@/lib/analytics";
 import { withinCoachQuota } from "@/lib/entitlements";
-import { isSkoolMember } from "@/lib/community";
+import { headers } from "next/headers";
+import { resolveCoachAccess, coachDenial } from "@/lib/coach-access";
 import { parseBody, ok, fail, tooMany, withRoute } from "@/lib/api";
 import { rateLimit, LIMITS } from "@/lib/ratelimit";
 
@@ -13,9 +14,13 @@ const schema = z.object({ content: z.string().min(1).max(2000) });
 export const POST = withRoute(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const session = await getSession();
   if (!session) return fail("Not authenticated", 401);
-  // Community gate: AI Coach requires Skool membership.
-  if (!(await isSkoolMember(session.id))) {
-    return fail("Join the Skool community to unlock the AI Coach.", 403, { reason: "community_required" });
+  // Access gate: the Coach needs either verified Skool membership or an active
+  // Whop Pro entitlement. Enforced here, on the server, so hiding the link or
+  // the embed is never what keeps anyone out.
+  const access = await resolveCoachAccess(session.id, await headers());
+  if (!access.allowed) {
+    const denial = coachDenial(access);
+    return fail(denial.message, 403, { reason: denial.reason });
   }
   const rl = rateLimit(`ai:${session.id}`, LIMITS.ai.limit, LIMITS.ai.windowMs);
   if (!rl.ok) return tooMany(rl.retryAfterSec);

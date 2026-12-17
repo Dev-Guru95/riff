@@ -11,6 +11,7 @@ import { confirmBlock, useReport } from "@/components/moderation/useReport";
 import { Button, Icon, ProgressBar, QueryView, Skeleton, Text, useToast } from "@/components/ui";
 import { useApiQuery, useInvalidate } from "@/hooks/useApi";
 import { openInBrowser } from "@/lib/links";
+import { isSafeHref } from "@/lib/safe-url";
 import { colors, fonts, radius, TOUCH } from "@/theme/tokens";
 import type { ActivityResponse, BoardCapabilities, CardDetailDTO, ChecklistDTO, CommentsResponse } from "@/types/boards";
 import { ActivityList } from "./BoardPanels";
@@ -239,16 +240,29 @@ export function AttachmentsSection({ card, editable, invalidates }: { card: Card
       <SectionTitle title={`Attachments${card.attachments.length ? ` — ${card.attachments.length}` : ""}`} />
       {card.attachments.map((a) => (
         <View key={a.id} style={styles.attachment}>
-          <Pressable
-            onPress={() => void openInBrowser(absoluteUrl(a.url))}
-            accessibilityRole="link"
-            accessibilityLabel={`Open ${a.name}`}
-            style={({ pressed }) => [styles.attachmentLink, pressed && { opacity: 0.7 }]}
-          >
-            <Text>📎</Text>
-            <Text style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>{a.name}</Text>
-            <Text variant="caption">{humanSize(a.size)}</Text>
-          </Pressable>
+          {/* POST /api/cards/[id]/attachments only stores /uploads/… paths, so a
+              row that is not openable is a row written before that check, or by
+              something else. It still gets listed — it is someone's file, and
+              the name and size are worth seeing — but it is not made tappable.
+              Same decision as the web's CardModal. */}
+          {isSafeHref(a.url) ? (
+            <Pressable
+              onPress={() => void openInBrowser(absoluteUrl(a.url))}
+              accessibilityRole="link"
+              accessibilityLabel={`Open ${a.name}`}
+              style={({ pressed }) => [styles.attachmentLink, pressed && { opacity: 0.7 }]}
+            >
+              <Text>📎</Text>
+              <Text style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>{a.name}</Text>
+              <Text variant="caption">{humanSize(a.size)}</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.attachmentLink}>
+              <Text>📎</Text>
+              <Text variant="small" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>{a.name}</Text>
+              <Text variant="caption">{humanSize(a.size)}</Text>
+            </View>
+          )}
           {editable ? (
             <Pressable
               onPress={() =>

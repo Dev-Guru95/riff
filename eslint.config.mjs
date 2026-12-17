@@ -16,6 +16,14 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // The Electron shell is CommonJS, by requirement: Electron's main process
+  // loads it with `require`. eslint-config-next 16.4 started applying the
+  // TypeScript no-require-imports rule to plain .js as well, which flagged the
+  // only way that file can be written.
+  {
+    files: ["desktop/**/*.js", "desktop/**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

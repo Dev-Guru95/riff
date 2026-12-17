@@ -174,6 +174,13 @@ export type UserRanks = {
 
 export type DashboardResponse = {
   stageName: string | null;
+  /**
+   * The artist's current plan, so Home can show the same always-visible plan
+   * marker the web dashboard shows. Optional on purpose: an app build running
+   * against an older server simply renders no marker rather than guessing
+   * "free" and telling a paying artist to upgrade.
+   */
+  plan?: PlanKey;
   level: LevelInfo;
   streak: StreakInfo;
   badgesEarned: number;
@@ -858,3 +865,52 @@ export type AdminSubmissionsResponse = {
 };
 
 export type AdminSecurityResponse = { email: string; mfaEnabled: boolean };
+
+// ───────────────────── GET /api/mobile/admin/support ─────────────────────
+
+export type AdminSupportTicket = {
+  id: string;
+  reference: string;
+  /** Null once the artist deletes their account; name/email stay on the row. */
+  userId: string | null;
+  name: string;
+  email: string;
+  category: string;
+  /** Already resolved to its label (categoryLabel), so the app ships no copy of the list. */
+  categoryLabel: string;
+  subject: string;
+  message: string;
+  /** open | in_progress | resolved */
+  status: string;
+  staffNotes: string;
+  /** Triage context the artist never typed (platform, app version, plan), parsed and flattened. */
+  context: string[];
+  createdAt: ISODate;
+};
+
+export type AdminSupportResponse = {
+  /** open (default) | in_progress | resolved | all */
+  status: string;
+  tickets: AdminSupportTicket[];
+  counts: { open: number; inProgress: number; resolved: number; total: number };
+};
+
+// ───────────────────── GET /api/mobile/admin/feedback ────────────────────
+
+export type AdminFeedbackResponse = {
+  /** Mean of every rating answer across all responses, or null when none are rated. */
+  overall: number | null;
+  responses: {
+    id: string;
+    name: string;
+    email: string;
+    /** Mean of this response's rating answers, or null. */
+    avg: number | null;
+    createdAt: ISODate;
+    /**
+     * Answered questions in form order, already flattened to text (a rating
+     * arrives as "4 / 5"), so the app ships no copy of the question list.
+     */
+    answers: { label: string; value: string }[];
+  }[];
+};

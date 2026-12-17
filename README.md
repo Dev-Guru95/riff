@@ -24,7 +24,8 @@ A fully working, end-to-end learning loop:
   is set; otherwise a deterministic **mock reviewer** so it runs fully offline.
   Low-confidence reviews are flagged for human review.
 - **Leaderboard** — weighted composite (XP, quiz, assignment, speed, consistency)
-  with global / country / genre scopes.
+  with global / country / genre scopes. Scored on write and ranked with indexed
+  counts, so it does not grow with the number of artists (`docs/CAPACITY.md`).
 - **Dashboard** — level, XP, streak, ranks, badges, and a single "next best action".
 - **AI Artist Coach** — a personalized chat mentor that builds context from the artist's
   profile, goals, genre, progress, and latest audit scores (RAG-style memory). DeepSeek
@@ -145,8 +146,9 @@ Local dev uses SQLite for zero setup. For production:
 1. Change `datasource.provider` in `prisma/schema.prisma` to `postgresql` and set a
    Postgres `DATABASE_URL`.
 2. Restore native enums/arrays and add **pgvector** for AI coach memory.
-3. Move the leaderboard to **Redis** sorted sets and run AI grading / social audits
-   as **async workers** (see `docs/PLATFORM.md` §13).
+3. Run AI grading / social audits as **async workers** (see `docs/PLATFORM.md`
+   §13). The leaderboard no longer needs Redis: scores are materialised in
+   Postgres and ranks are indexed counts — see `docs/CAPACITY.md` §2.
 
 ## Project structure
 

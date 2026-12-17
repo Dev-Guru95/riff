@@ -38,11 +38,33 @@ function transporter(): Transporter | null {
 
 export type SendResult = { ok: true } | { ok: false; reason: string };
 
-export async function sendMail(to: string, subject: string, text: string, html?: string): Promise<SendResult> {
+export type SendOptions = {
+  /**
+   * Address a reply should go to instead of the envelope sender. Support
+   * notifications set this to the artist who wrote in, so hitting reply in the
+   * shared mailbox answers them rather than the no-reply account.
+   */
+  replyTo?: string;
+};
+
+export async function sendMail(
+  to: string,
+  subject: string,
+  text: string,
+  html?: string,
+  options?: SendOptions,
+): Promise<SendResult> {
   const t = transporter();
   if (!t) return { ok: false, reason: "SMTP is not configured" };
   try {
-    await t.sendMail({ from: FROM(), to, subject, text, html: html ?? undefined });
+    await t.sendMail({
+      from: FROM(),
+      to,
+      subject,
+      text,
+      html: html ?? undefined,
+      replyTo: options?.replyTo || undefined,
+    });
     return { ok: true };
   } catch (err) {
     // Never surface SMTP errors to the caller's user — they can contain the

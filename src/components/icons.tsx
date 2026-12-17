@@ -237,6 +237,15 @@ const PATHS = {
       <path d="M6 4.5h12l2.5 9v4.4a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V13.5z" />
     </>
   ),
+  // Support. A lifebuoy rather than a reused "chat", which already belongs to
+  // the AI Coach two rows above it in the same sidebar.
+  lifebuoy: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="m6 6 3.5 3.5M18 6l-3.5 3.5M6 18l3.5-3.5M18 18l-3.5-3.5" />
+    </>
+  ),
   graduation: (
     <>
       <path d="m12 4 9.5 4.4L12 12.8 2.5 8.4 12 4Z" />

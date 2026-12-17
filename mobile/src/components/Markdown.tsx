@@ -5,15 +5,17 @@
 //                  brand guidelines, broadcasts): headings, lists, fenced code,
 //                  **bold**, *italic*, `code`, and http(s)/mailto links only.
 //  - <LessonText>  mirrors the lesson player: one paragraph per line, **bold** only.
+//
+// Link addresses go through safeLinkUrl (src/lib/safe-url.ts), the same
+// allow-list the web's renderMarkdown uses.
 
 import { Linking, Platform, StyleSheet, View } from "react-native";
 
+import { safeLinkUrl } from "@/lib/safe-url";
 import { colors, fonts } from "@/theme/tokens";
 import { Text } from "./ui/Text";
 
 type Inline = { text: string; bold?: boolean; italic?: boolean; code?: boolean; href?: string };
-
-const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
 
 function parseInline(src: string): Inline[] {
   const out: Inline[] = [];
@@ -24,7 +26,12 @@ function parseInline(src: string): Inline[] {
   while ((m = re.exec(src))) {
     if (m.index > last) out.push({ text: src.slice(last, m.index) });
     if (m[1] !== undefined) {
-      out.push(SAFE_HREF.test(m[2]!) ? { text: m[1], href: m[2] } : { text: m[0] });
+      // Not the raw href: safeLinkUrl also strips the characters a parser
+      // ignores inside a scheme, so "java\nscript:alert(1)" cannot get through
+      // a prefix test by not looking like a scheme yet.
+      const href = safeLinkUrl(m[2]);
+      // An unsafe link renders as the markdown it was written as, like the web.
+      out.push(href ? { text: m[1], href } : { text: m[0] });
     } else if (m[3] !== undefined) out.push({ text: m[3], code: true });
     else if (m[4] !== undefined || m[5] !== undefined) out.push({ text: (m[4] ?? m[5])!, bold: true });
     else out.push({ text: (m[6] ?? m[7])!, italic: true });

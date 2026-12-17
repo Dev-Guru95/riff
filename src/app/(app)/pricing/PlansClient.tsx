@@ -5,6 +5,8 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import type { BillingInterval, PriceView } from "@/lib/pricing";
 import type { FeatureGroup, FeatureValue, PlanKeyLike } from "@/lib/plan-features";
+import { PromoBanner } from "@/components/PromoBanner";
+import type { PromoView } from "@/lib/promo-view";
 import { UpgradeButton } from "./PricingClient";
 
 export type PlanCard = {
@@ -19,15 +21,9 @@ export type PlanCard = {
   sellable: BillingInterval[];
 };
 
-export type PromoView = {
-  active: boolean;
-  name: string;
-  badge: string;
-  tagline: string;
-  /** Localised on the server to keep server and client markup identical. */
-  endsAtLabel: string;
-  daysLeft: number;
-};
+// PromoView moved to src/lib/promo-view.ts so the Home dashboard can build and
+// render the same banner. Re-exported here so existing importers are unaffected.
+export type { PromoView };
 
 const CHECK = <span className="text-[var(--success)]">✓</span>;
 const DASH = <span className="text-[var(--muted)] opacity-50">—</span>;
@@ -61,33 +57,8 @@ export function PlansClient({
 
   return (
     <main className="max-w-5xl mx-auto px-4 py-8">
-      {/* ---- Campaign banner ------------------------------------------------
-          Deliberately not a flat strip of colour: a gradient hairline frame
-          and real typography, so a 50%-off launch reads as an event rather
-          than a coupon pop-up. */}
-      {promo.active && (
-        <div
-          className="rounded-xl p-[1.5px] mb-6"
-          style={{ background: "linear-gradient(100deg, var(--brand), var(--brand-2) 55%, var(--accent))" }}
-        >
-          <div className="rounded-[10px] bg-[var(--surface)] px-5 py-4 sm:px-6 sm:py-5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span
-                className="text-[11px] font-bold tracking-[0.14em] uppercase px-2.5 py-1 rounded-full text-[var(--background)]"
-                style={{ background: "linear-gradient(100deg, var(--brand-2), var(--brand))" }}
-              >
-                {promo.badge}
-              </span>
-              <h2 className="text-lg sm:text-xl font-extrabold">{promo.name}</h2>
-              <span className="text-xs text-[var(--muted)] sm:ml-auto">
-                Ends {promo.endsAtLabel}
-                {promo.daysLeft > 0 && ` · ${promo.daysLeft} day${promo.daysLeft === 1 ? "" : "s"} left`}
-              </span>
-            </div>
-            <p className="text-sm text-[var(--muted)] mt-2 max-w-2xl">{promo.tagline}</p>
-          </div>
-        </div>
-      )}
+      {/* Campaign banner — the same component the Home dashboard renders. */}
+      <PromoBanner promo={promo} className="mb-6" />
 
       <div className="mb-6">
         <h1 className="text-2xl sm:text-3xl font-bold">Plans</h1>

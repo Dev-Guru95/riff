@@ -1,6 +1,7 @@
 // Studio tools: Goal & Milestone Tracker, Fan CRM + Segmentation, Broadcasts,
 // Bookings, and the Link-in-Bio page. All per-user (owner-scoped).
 import { prisma } from "@/lib/prisma";
+import { isSafeHref } from "./safe-url";
 
 function arr<T>(json: string): T[] {
   try { const v = JSON.parse(json); return Array.isArray(v) ? v : []; } catch { return []; }
@@ -172,7 +173,10 @@ const toLinkPage = (p: LinkPageRow): LinkPageDTO => ({ handle: p.handle, title: 
 // Drop dangerous URL schemes at the storage boundary (defense-in-depth; the
 // public render also coerces to https via safe()).
 function cleanLinks(links: LinkItem[]): LinkItem[] {
-  return links.filter((l) => l.url && !/^\s*(javascript|data|vbscript):/i.test(l.url)).slice(0, 30);
+  // One shared scheme check (src/lib/safe-url.ts) rather than a prefix match:
+  // browsers strip control characters before reading a scheme, so
+  // "java\nscript:alert(1)" got past the old regex and still ran.
+  return links.filter((l) => isSafeHref(l.url)).slice(0, 30);
 }
 
 export async function getLinkPage(userId: string): Promise<LinkPageDTO> {

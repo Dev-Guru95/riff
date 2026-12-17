@@ -5,6 +5,7 @@ import { parseBody, ok, fail, tooMany, withRoute } from "@/lib/api";
 import { rateLimit, clientIp, LIMITS } from "@/lib/ratelimit";
 import { track } from "@/lib/analytics";
 import { normalizeReferral } from "@/lib/referral";
+import { refreshUserScore } from "@/lib/leaderboard";
 
 const schema = z.object({
   email: z.string().email(),
@@ -52,6 +53,10 @@ export const POST = withRoute(async (req: Request) => {
   if (course) {
     await prisma.enrollment.create({ data: { userId: user.id, courseId: course.id } });
   }
+
+  // Put the new artist on the board straight away, so their first dashboard
+  // shows a rank instead of "—" until they earn their first XP.
+  await refreshUserScore(user.id);
 
   await track("signup", user.id, referralSource ? { ref: referralSource } : {});
   const token = await setSession({ id: user.id, email: user.email, role: user.role });

@@ -2,16 +2,17 @@
 // Data: GET /api/mobile/dashboard (same computations as the web page).
 
 import { Pressable, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, type Href } from "expo-router";
 
 import { BadgeImage } from "@/components/BadgeImage";
 import { ShareToSkool } from "@/components/ShareToSkool";
 import { GoalRow, SectionLabel, Stat } from "@/components/learning/Stat";
-import { Button, Card, ProgressBar, ProgressRing, QueryView, Screen, Text } from "@/components/ui";
+import { Button, Card, Chip, ProgressBar, ProgressRing, QueryView, Screen, Text } from "@/components/ui";
 import { useRefetchOnFocus } from "@/components/learning/useRefetchOnFocus";
 import { useApiQuery } from "@/hooks/useApi";
-import { colors, fonts, radius } from "@/theme/tokens";
-import type { DashboardResponse } from "@/types/api";
+import { colors, fonts, gradients, radius, TOUCH } from "@/theme/tokens";
+import type { DashboardResponse, PlanKey } from "@/types/api";
 
 const TOOLKIT = [
   { href: "/coach", icon: "🤖", title: "AI Coach", body: "Personalized mentor" },
@@ -24,6 +25,62 @@ const TOOLKIT = [
 ] as const;
 
 const rank = (n: number | null | undefined) => (n ? `#${n}` : "—");
+
+/**
+ * The web dashboard's always-visible plan entry point, at phone width.
+ *
+ * Paid artists get the same thing the web gives them: a gradient Pro marker and
+ * a link to manage billing, never a nag to upgrade. Free artists get their plan
+ * stated and a way into the Plans screen.
+ *
+ * The one deliberate difference from the web: no "Upgrade to Pro" button and no
+ * mention of the launch discount. Pro is digital content sold on the website,
+ * so App Store 3.1.1 and Play's Payments policy treat a call to action pointing
+ * at that purchase as a violation even when the tap stays inside the app. The
+ * Plans screen it links to shows what each tier includes and sells nothing — see
+ * the note at the top of (app)/pricing.tsx.
+ *
+ * Renders nothing when `plan` is absent, which is what an older server sends:
+ * better no marker than telling a paying artist they are on Free.
+ */
+function PlanRow({ plan }: { plan?: PlanKey }) {
+  if (!plan) return null;
+  const paid = plan === "pro" || plan === "premium";
+
+  return (
+    <View style={styles.planRow}>
+      {paid ? (
+        <>
+          <LinearGradient {...gradients.brand} style={styles.proPill}>
+            <Text style={styles.proPillText}>PRO</Text>
+          </LinearGradient>
+          <Text
+            variant="small"
+            accessibilityRole="link"
+            style={styles.planLink}
+            onPress={() => router.push("/settings/billing")}
+          >
+            Manage plan
+          </Text>
+        </>
+      ) : (
+        <>
+          <Chip label="Free plan" />
+          <Text
+            variant="small"
+            color={colors.accent}
+            accessibilityRole="link"
+            accessibilityHint="Opens the Plans screen, which lists what each plan includes"
+            style={styles.planLink}
+            onPress={() => router.push("/pricing")}
+          >
+            See what’s in Pro
+          </Text>
+        </>
+      )}
+    </View>
+  );
+}
 
 export default function Dashboard() {
   const query = useApiQuery<DashboardResponse>("/api/mobile/dashboard");
@@ -47,6 +104,7 @@ export default function Dashboard() {
                       {lvl.levelName}
                     </Text>
                   </Text>
+                  <PlanRow plan={d.plan} />
                 </View>
                 <View style={styles.headerRight}>
                   <ProgressRing pct={lvl.progressPct} label={`${lvl.totalXp} XP`} size={72} />
@@ -219,6 +277,14 @@ export default function Dashboard() {
 }
 
 const styles = StyleSheet.create({
+  planRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 10 },
+  // The web's gradient Pro pill: uppercase, tracked out, Ink Black text on the
+  // brand gradient.
+  proPill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
+  proPillText: { fontSize: 11, lineHeight: 14, fontFamily: fonts.bold, letterSpacing: 0.8, color: colors.background },
+  // A text link still has to be 44pt tall to tap reliably; the padding gives it
+  // that without pushing the row apart.
+  planLink: { minHeight: TOUCH, lineHeight: TOUCH, paddingHorizontal: 2 },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
   row: { flexDirection: "row", gap: 12 },

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePageSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { computeLeaderboard } from "@/lib/leaderboard";
+import { getLeaderboardPage, getMyRow } from "@/lib/leaderboard";
 import { buildShare } from "@/lib/share";
 import { Pagination } from "@/components/Pagination";
 import { ShareToSkool } from "@/components/ShareToSkool";
@@ -17,10 +17,14 @@ const COLS = "grid-cols-[3rem_4rem_1fr_5rem_5rem_4rem]";
 export default async function LeaderboardPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const session = await requirePageSession();
   const page = Math.max(1, parseInt((await searchParams).page ?? "1", 10) || 1);
-  const all = await computeLeaderboard({ scope: "global" });
-  const rows = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasNext = all.length > page * PAGE_SIZE;
-  const me = all.find((r) => r.userId === session.id);
+  // One indexed page plus one indexed count, rather than the whole board: the
+  // board used to be built in memory on every load and returned 500 for
+  // everyone past 32,765 artists (see src/lib/leaderboard.ts).
+  const [{ rows, total }, me] = await Promise.all([
+    getLeaderboardPage({ scope: "global", page, pageSize: PAGE_SIZE }),
+    getMyRow(session.id),
+  ]);
+  const hasNext = total > page * PAGE_SIZE;
 
   // The board shows an email prefix when no stage name is set, which is why a
   // small early board looked like it was full of test accounts.
@@ -31,7 +35,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   const needsStageName = !profile?.stageName?.trim();
 
   const REWARD_TOP_N = 1000;
-  const everyoneQualifies = all.length > 0 && all.length <= REWARD_TOP_N;
+  const everyoneQualifies = total > 0 && total <= REWARD_TOP_N;
 
   return (
     <main className="max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
@@ -53,7 +57,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                 the board is smaller than the reward cut-off, say the true thing:
                 everyone on it qualifies. */}
             {everyoneQualifies
-              ? `Every artist on the board qualifies for subscription discounts and rewards this period — all ${all.length} of you.`
+              ? `Every artist on the board qualifies for subscription discounts and rewards this period — all ${total} of you.`
               : `Top ${REWARD_TOP_N.toLocaleString()} each period qualify for subscription discounts and rewards.`}
           </>
         }

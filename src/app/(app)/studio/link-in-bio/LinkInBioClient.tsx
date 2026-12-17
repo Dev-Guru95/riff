@@ -46,7 +46,7 @@ export function LinkInBioClient({ initial }: { initial: LinkPageDTO }) {
         </div>
       </div>
       <p className="text-sm text-[var(--muted)] mb-1">Your public landing page for every link. {p.published ? (
-        <a href={`/u/${p.handle}`} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">View live → /u/{p.handle}</a>
+        <a href={`/u/${encodeURIComponent(p.handle)}`} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">View live → /u/{p.handle}</a>
       ) : <span className="text-[var(--warning)]">Not published yet.</span>}</p>
       {err && <p className="text-sm text-[var(--brand-2)] mb-2">{err}</p>}
 

@@ -8,6 +8,7 @@ import { track } from "@/lib/analytics";
 import { parseBody, ok, fail, tooMany, withRoute } from "@/lib/api";
 import { rateLimit, LIMITS } from "@/lib/ratelimit";
 import { recordActionStepMemory, getLatestResponse } from "@/lib/artist-context";
+import { refreshUserScore } from "@/lib/leaderboard";
 
 const schema = z.object({
   artifactType: z.enum(["text", "link", "image", "audio", "video", "pdf"]).default("text"),
@@ -93,6 +94,11 @@ export const POST = withRoute(async (req: Request, { params }: { params: Promise
     xp = result.xp;
     streak = result.streak;
     shares = result.shares;
+  }
+  // A reviewed submission changes the assignment average whether or not it
+  // passed, and `recordAchievement` only refreshes the board when XP is awarded.
+  if (status === "reviewed" && !(!lowConfidence && passed)) {
+    await refreshUserScore(session.id);
   }
   await track("assignment_submit", session.id, { assignmentId: id, score: review.score, status });
 

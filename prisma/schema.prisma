@@ -14,52 +14,64 @@ datasource db {
 
 // ===== Identity & Profile =====
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  role         String   @default("artist") // artist | admin | reviewer | moderator
-  countryCode  String?
-  status       String   @default("active")
-  mfaEnabled   Boolean  @default(false)
-  mfaSecret    String?
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String
+  role             String    @default("artist") // artist | admin | reviewer | moderator
+  countryCode      String?
+  status           String    @default("active")
+  mfaEnabled       Boolean   @default(false)
+  mfaSecret        String?
   // Skool community membership. Gates Community + AI Coach. Access is granted by
   // ADMIN VERIFICATION only. A user can request access (skoolRequestedAt); an
   // admin then verifies (skoolMember). Seam for a real Skool webhook later.
-  skoolMember  Boolean  @default(false)
+  skoolMember      Boolean   @default(false)
   skoolRequestedAt DateTime?
-  skoolJoinedAt DateTime?
-  skoolHandle  String?
+  skoolJoinedAt    DateTime?
+  skoolHandle      String?
+  // Whop membership. A second, independent way to reach the gated features, for
+  // members who come in through the Whop hub rather than Skool. Unlike the Skool
+  // flag above, nothing here is set by hand: it is written from Whop's own answer
+  // about the user (see src/lib/whop.ts), so cancelling, refunding or letting a
+  // Whop subscription lapse takes the access away on the next check.
+  whopUserId       String?   @unique
+  // Whop's answer, cached: "admin", "customer" or "no_access". Only "admin" and
+  // "customer" count as entitled.
+  whopAccessLevel  String?
+  // When that answer was last refreshed. Treated as stale after WHOP_CACHE_TTL_MS
+  // so a cancelled membership cannot keep working indefinitely on a cached yes.
+  whopCheckedAt    DateTime?
   // Signup attribution: the `?ref=` tag on the link that brought this artist in
   // (e.g. "skool-track-00"). Written once at signup and never updated, so it
   // stays the acquisition source rather than the most recent visit. Paired with
   // the `signup` AnalyticsEvent, which carries the same tag as a time series.
-  referralSource String?
-  createdAt    DateTime @default(now())
-  lastActiveAt DateTime @default(now())
+  referralSource   String?
+  createdAt        DateTime  @default(now())
+  lastActiveAt     DateTime  @default(now())
 
-  profile      ArtistProfile?
-  enrollments  Enrollment[]
+  profile        ArtistProfile?
+  enrollments    Enrollment[]
   lessonProgress LessonProgress[]
-  quizAttempts QuizAttempt[]
-  submissions  Submission[]
-  xpLedger     XpLedger[]
-  level        UserLevel?
-  badges       UserBadge[]
-  streak       Streak?
-  userMissions UserMission[]
-  coachThreads CoachThread[]
-  coachMemories CoachMemory[]
-  roadmaps     Roadmap[]
+  quizAttempts   QuizAttempt[]
+  submissions    Submission[]
+  xpLedger       XpLedger[]
+  level          UserLevel?
+  badges         UserBadge[]
+  streak         Streak?
+  userMissions   UserMission[]
+  coachThreads   CoachThread[]
+  coachMemories  CoachMemory[]
+  roadmaps       Roadmap[]
   socialAccounts SocialAccount[]
   auditSnapshots AuditSnapshot[]
-  auditReports AuditReport[]
-  threads      Thread[]
-  posts        Post[]
-  groupMembers GroupMember[]
-  subscription Subscription?
-  payments     Payment[]
+  auditReports   AuditReport[]
+  threads        Thread[]
+  posts          Post[]
+  groupMembers   GroupMember[]
+  subscription   Subscription?
+  payments       Payment[]
   passwordResets PasswordResetToken[]
-  certificates Certificate[]
+  certificates   Certificate[]
 
   // Project management (Kanban boards) — see "Project Management" section below.
   boardsOwned      Board[]
@@ -79,6 +91,8 @@ model User {
   broadcasts       Broadcast[]
   linkPage         LinkPage?
   bookings         Booking[]
+  supportTickets   SupportTicket[]
+  leaderboardScore LeaderboardScore?
 
   @@index([referralSource])
 }
@@ -325,14 +339,14 @@ model ArtistProfile {
 
 // ===== Course Domain =====
 model Course {
-  id          String   @id @default(cuid())
-  slug        String   @unique
+  id          String       @id @default(cuid())
+  slug        String       @unique
   title       String
   description String
-  level       String   @default("beginner")
-  isPublished Boolean  @default(false)
-  orderIndex  Int      @default(0)
-  version     Int      @default(1)
+  level       String       @default("beginner")
+  isPublished Boolean      @default(false)
+  orderIndex  Int          @default(0)
+  version     Int          @default(1)
   // Where to send the learner once they finish this track. The teaching for a
   // track lives in Skool and the assessment lives here, so completing a track
   // has to hand the learner back — normally to the NEXT Skool track. Null falls
@@ -353,25 +367,25 @@ model Module {
 }
 
 model Lesson {
-  id          String   @id @default(cuid())
-  moduleId    String
-  module      Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  title       String
-  orderIndex  Int
-  content     String   @default("") // markdown / rich content
-  estMinutes  Int      @default(5)
-  xpReward    Int      @default(20)
-  quiz        Quiz?
-  assignment  Assignment?
-  progress    LessonProgress[]
+  id         String           @id @default(cuid())
+  moduleId   String
+  module     Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title      String
+  orderIndex Int
+  content    String           @default("") // markdown / rich content
+  estMinutes Int              @default(5)
+  xpReward   Int              @default(20)
+  quiz       Quiz?
+  assignment Assignment?
+  progress   LessonProgress[]
 }
 
 model Quiz {
-  id            String   @id @default(cuid())
-  lessonId      String   @unique
-  lesson        Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  passThreshold Int      @default(80)
-  xpReward      Int      @default(30)
+  id            String         @id @default(cuid())
+  lessonId      String         @unique
+  lesson        Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  passThreshold Int            @default(80)
+  xpReward      Int            @default(30)
   questions     QuizQuestion[]
   attempts      QuizAttempt[]
 }
@@ -389,16 +403,16 @@ model QuizQuestion {
 }
 
 model Assignment {
-  id             String   @id @default(cuid())
-  lessonId       String   @unique
-  lesson         Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  title          String
-  instructions   String
-  acceptedTypes  String   @default("[\"image\",\"link\",\"text\"]") // JSON array
-  rubric         String   @default("[]") // JSON weighted criteria
-  xpReward       Int      @default(60)
-  minPassingScore Int     @default(60)
-  submissions    Submission[]
+  id              String       @id @default(cuid())
+  lessonId        String       @unique
+  lesson          Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title           String
+  instructions    String
+  acceptedTypes   String       @default("[\"image\",\"link\",\"text\"]") // JSON array
+  rubric          String       @default("[]") // JSON weighted criteria
+  xpReward        Int          @default(60)
+  minPassingScore Int          @default(60)
+  submissions     Submission[]
 }
 
 // ===== Progress =====
@@ -416,14 +430,14 @@ model Enrollment {
 }
 
 model LessonProgress {
-  id          String    @id @default(cuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lessonId    String
-  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  status      String    @default("available") // locked | available | in_progress | completed
-  completedAt DateTime?
-  timeSpentSec Int      @default(0)
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId     String
+  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status       String    @default("available") // locked | available | in_progress | completed
+  completedAt  DateTime?
+  timeSpentSec Int       @default(0)
 
   @@unique([userId, lessonId])
 }
@@ -436,30 +450,40 @@ model QuizAttempt {
   quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   score     Int
   passed    Boolean
-  answers   String   // JSON
+  answers   String // JSON
   attemptNo Int      @default(1)
   createdAt DateTime @default(now())
+
+  // Every per-artist lookup (badges, leaderboard scoring, the quiz history on a
+  // lesson) filters by userId. Without this the load test saw a full table scan
+  // for each one.
+  @@index([userId])
 }
 
 model Submission {
-  id              String   @id @default(cuid())
+  id              String     @id @default(cuid())
   userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignmentId    String
   assignment      Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  artifactType    String   @default("text")
-  artifactUrls    String   @default("[]") // JSON array
+  artifactType    String     @default("text")
+  artifactUrls    String     @default("[]") // JSON array
   externalLink    String?
   textContent     String?
-  status          String   @default("processing") // processing | reviewed | flagged | resubmit
+  status          String     @default("processing") // processing | reviewed | flagged | resubmit
   aiScore         Int?
-  strengths       String?  // JSON array
-  weaknesses      String?  // JSON array
-  recommendations String?  // JSON array
-  nextActions     String?  // JSON array
+  strengths       String? // JSON array
+  weaknesses      String? // JSON array
+  recommendations String? // JSON array
+  nextActions     String? // JSON array
   confidence      Float?
-  humanReviewed   Boolean  @default(false)
-  createdAt       DateTime @default(now())
+  humanReviewed   Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+
+  // Same reason as QuizAttempt. The composite index also covers the very common
+  // "this artist's reviewed submissions" filter used by scoring and milestones.
+  @@index([userId])
+  @@index([userId, status])
 }
 
 // ===== Gamification =====
@@ -468,7 +492,7 @@ model XpLedger {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   delta     Int
-  source    String   // lesson | quiz | assignment | mission | streak | bonus
+  source    String // lesson | quiz | assignment | mission | streak | bonus
   refId     String?
   createdAt DateTime @default(now())
 
@@ -510,25 +534,25 @@ model UserBadge {
 }
 
 model Streak {
-  userId           String   @id
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  currentLen       Int      @default(0)
-  longestLen       Int      @default(0)
-  lastActivityDate String?  // YYYY-MM-DD
-  freezeTokens     Int      @default(2)
+  userId           String  @id
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentLen       Int     @default(0)
+  longestLen       Int     @default(0)
+  lastActivityDate String? // YYYY-MM-DD
+  freezeTokens     Int     @default(2)
 }
 
 // ===== Missions =====
 model Mission {
-  id          String   @id @default(cuid())
-  title       String
-  description String
-  category    String   @default("content") // branding | content | engagement | release
-  xpReward    Int      @default(100)
-  badgeKey    String?  // optional badge awarded on completion
-  weekKey     String?  // YYYY-Www — rotating weekly mission set
-  activeFrom  DateTime @default(now())
-  activeTo    DateTime?
+  id           String        @id @default(cuid())
+  title        String
+  description  String
+  category     String        @default("content") // branding | content | engagement | release
+  xpReward     Int           @default(100)
+  badgeKey     String? // optional badge awarded on completion
+  weekKey      String? // YYYY-Www — rotating weekly mission set
+  activeFrom   DateTime      @default(now())
+  activeTo     DateTime?
   userMissions UserMission[]
 }
 
@@ -550,29 +574,29 @@ model UserMission {
 
 // ===== Monetization & Admin =====
 model Coupon {
-  id             String   @id @default(cuid())
-  code           String   @unique
-  type           String   @default("percent") // percent | fixed | reward
-  value          Float    @default(0)
-  description    String   @default("")
-  maxRedemptions Int      @default(0) // 0 = unlimited
-  redeemed       Int      @default(0)
-  active         Boolean  @default(true)
+  id             String    @id @default(cuid())
+  code           String    @unique
+  type           String    @default("percent") // percent | fixed | reward
+  value          Float     @default(0)
+  description    String    @default("")
+  maxRedemptions Int       @default(0) // 0 = unlimited
+  redeemed       Int       @default(0)
+  active         Boolean   @default(true)
   expiresAt      DateTime?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
   // Which paid plans the code discounts, comma separated ("pro", "pro,premium").
   // Empty means every paid plan. `reward` codes ignore this: they are redeemed
   // on the leaderboard, not at checkout.
-  plans          String   @default("")
+  plans          String    @default("")
   // How many months of access a code that takes the price to zero grants.
   // 0 means "until we take it away" (no end date).
-  durationMonths Int      @default(1)
+  durationMonths Int       @default(1)
 }
 
 // AI-suggested content updates awaiting admin review/approval.
 model ContentSuggestion {
   id           String   @id @default(cuid())
-  targetType   String   // course | lesson | trend
+  targetType   String // course | lesson | trend
   targetId     String?
   title        String
   rationale    String
@@ -598,24 +622,24 @@ model AuditLog {
 
 // ===== AI Coach =====
 model CoachThread {
-  id        String   @id @default(cuid())
+  id        String         @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String   @default("New chat")
-  createdAt DateTime @default(now())
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String         @default("New chat")
+  createdAt DateTime       @default(now())
   messages  CoachMessage[]
 
   @@index([userId, createdAt])
 }
 
 model CoachMessage {
-  id        String   @id @default(cuid())
+  id        String      @id @default(cuid())
   threadId  String
   thread    CoachThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  role      String   // user | assistant | system
+  role      String // user | assistant | system
   content   String
-  feedback  String?  // up | down | null — coach quality feedback loop
-  createdAt DateTime @default(now())
+  feedback  String? // up | down | null — coach quality feedback loop
+  createdAt DateTime    @default(now())
 }
 
 // Distilled, durable facts the coach personalizes from (RAG memory).
@@ -623,7 +647,7 @@ model CoachMemory {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kind      String   // goal | genre | audience | insight | preference
+  kind      String // goal | genre | audience | insight | preference
   content   String
   weight    Float    @default(1)
   updatedAt DateTime @default(now())
@@ -643,7 +667,7 @@ model Roadmap {
   id            String   @id @default(cuid())
   userId        String
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  horizon       String   // 30d | 90d | 6m | 12m
+  horizon       String // 30d | 90d | 6m | 12m
   plan          String   @default("{}") // JSON { summary, milestones:[{title, tasks[]}] }
   generatedFrom String   @default("{}") // JSON snapshot of inputs
   isCurrent     Boolean  @default(true)
@@ -657,13 +681,13 @@ model SocialAccount {
   id           String    @id @default(cuid())
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  platform     String    // instagram | tiktok | youtube | facebook | x | spotify
+  platform     String // instagram | tiktok | youtube | facebook | x | spotify
   handle       String
-  externalId   String?   // provider account id
-  accessToken  String?   // AES-256-GCM encrypted
-  refreshToken String?   // AES-256-GCM encrypted
+  externalId   String? // provider account id
+  accessToken  String? // AES-256-GCM encrypted
+  refreshToken String? // AES-256-GCM encrypted
   expiresAt    DateTime?
-  scopes       String?   // space-separated granted scopes
+  scopes       String? // space-separated granted scopes
   connectVia   String    @default("manual") // manual | oauth
   status       String    @default("active") // active | expired | revoked
   connectedAt  DateTime  @default(now())
@@ -707,7 +731,7 @@ model Subscription {
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
-  payments             Payment[]
+  payments Payment[]
 
   @@index([stripeCustomerId])
 }
@@ -725,9 +749,9 @@ model Payment {
   stripeInvoiceId       String?       @unique
   stripePaymentIntentId String?
   stripeChargeId        String?
-  amount                Int           // minor units (cents)
+  amount                Int // minor units (cents)
   currency              String        @default("usd")
-  status                String        // paid | failed | refunded
+  status                String // paid | failed | refunded
   description           String        @default("")
   invoiceUrl            String?
   periodStart           DateTime?
@@ -742,7 +766,7 @@ model Payment {
 // work makes replays no-ops rather than duplicates.
 model WebhookEvent {
   id         String   @id @default(cuid())
-  provider   String   // stripe | revenuecat
+  provider   String // stripe | revenuecat
   eventId    String
   type       String   @default("")
   receivedAt DateTime @default(now())
@@ -755,13 +779,13 @@ model WebhookEvent {
 // it — so a leaked database backup cannot be used to take over accounts. Single
 // use (consumedAt) and short-lived (expiresAt).
 model PasswordResetToken {
-  id        String    @id @default(cuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String    @unique
-  expiresAt DateTime
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
   consumedAt DateTime?
-  createdAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
@@ -814,7 +838,7 @@ model Thread {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   title     String
   kind      String   @default("discussion") // discussion | showcase | feedback
-  link      String?  // for showcases / feedback requests
+  link      String? // for showcases / feedback requests
   pinned    Boolean  @default(false)
   createdAt DateTime @default(now())
   posts     Post[]
@@ -835,11 +859,11 @@ model Post {
 }
 
 model AccountabilityGroup {
-  id        String   @id @default(cuid())
+  id        String        @id @default(cuid())
   name      String
   genre     String?
-  capacity  Int      @default(10)
-  createdAt DateTime @default(now())
+  capacity  Int           @default(10)
+  createdAt DateTime      @default(now())
   members   GroupMember[]
 }
 
@@ -847,8 +871,8 @@ model GroupMember {
   groupId  String
   group    AccountabilityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   userId   String
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  joinedAt DateTime @default(now())
+  user     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime            @default(now())
 
   @@id([groupId, userId])
 }
@@ -857,7 +881,7 @@ model GroupMember {
 model Report {
   id           String   @id @default(cuid())
   reporterId   String
-  targetType   String   // thread | post | user
+  targetType   String // thread | post | user
   targetId     String
   reason       String
   status       String   @default("open") // open | resolved | dismissed
@@ -880,7 +904,7 @@ model UserBlock {
 model Notification {
   id        String   @id @default(cuid())
   userId    String
-  type      String   // badge | levelup | mission | audit | reward | community | system
+  type      String // badge | levelup | mission | audit | reward | community | system
   title     String
   body      String   @default("")
   link      String?
@@ -894,7 +918,7 @@ model Notification {
 model AnalyticsEvent {
   id        String   @id @default(cuid())
   userId    String?
-  type      String   // lesson_complete | quiz_pass | assignment_submit | xp_earned | streak | audit_run | coach_message | mission_complete | login | signup
+  type      String // lesson_complete | quiz_pass | assignment_submit | xp_earned | streak | audit_run | coach_message | mission_complete | login | signup
   meta      String   @default("{}") // JSON
   createdAt DateTime @default(now())
 
@@ -915,14 +939,89 @@ model CouponRedemption {
 model LeaderboardSnapshot {
   id         String   @id @default(cuid())
   userId     String
-  scope      String   // global | country:XX | genre:yyy
+  scope      String // global | country:XX | genre:yyy
   rank       Int
   composite  Float
-  periodKey  String   // YYYY-Www
+  periodKey  String // YYYY-Www
   capturedAt DateTime @default(now())
 
   @@index([scope, periodKey, rank])
   @@index([userId, capturedAt])
+}
+
+// A pre-computed ranking row: one per rankable artist (role=artist, active).
+//
+// The leaderboard used to be derived on every read by loading every artist and
+// all of their quiz attempts, submissions and lesson progress into memory, then
+// sorting in JavaScript. The 3 December load test measured 2.8 s and 1.1 GB at
+// 10,000 artists, and a hard failure from 32,766 (Postgres refuses more than
+// 32,767 bind variables in one statement), so the dashboard and the board
+// returned 500 to everyone.
+//
+// Scores now live here instead. They are maintained set-based in SQL — once per
+// scoring event for one artist, and in a single statement for the whole cohort
+// (see refreshLeaderboard in src/lib/leaderboard.ts). Reads are indexed counts
+// and a 50-row page, so they no longer grow with the number of artists.
+//
+// Everything needed to render the board is denormalised onto the row so a page
+// of 50 is one index scan with no joins.
+model LeaderboardScore {
+  userId           String   @id
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Display name as the board shows it: the stage name, or the email prefix.
+  stageName        String   @default("")
+  countryCode      String?
+  // JSON array, mirrored from ArtistProfile.genres. Kept for display; ranking
+  // within a genre uses LeaderboardScoreGenre, which is indexed.
+  genres           String   @default("[]")
+  // Score components, as computeLeaderboard used to derive them in JavaScript.
+  totalXp          Int      @default(0)
+  avgQuiz          Int      @default(0)
+  avgAssignment    Int      @default(0)
+  streak           Int      @default(0)
+  completedLessons Int      @default(0)
+  // The weighted composite. Normalised against the cohort maxima in
+  // LeaderboardStats, so it is only comparable to other rows refreshed against
+  // the same maxima — which is what the periodic full refresh guarantees.
+  composite        Float    @default(0)
+  updatedAt        DateTime @default(now())
+
+  genreRanks LeaderboardScoreGenre[]
+
+  // The ranking order, in full: composite desc, XP desc, userId asc. Carrying
+  // all three in the index makes both "count the artists above me" and
+  // "the next 50 rows" index-only.
+  @@index([composite(sort: Desc), totalXp(sort: Desc), userId])
+  @@index([countryCode, composite(sort: Desc), totalXp(sort: Desc), userId])
+}
+
+// One row per (artist, genre) so a genre rank is an indexed count rather than a
+// scan with a LIKE over the JSON genres column. An artist picks up to 3 genres
+// and is ranked inside each of them, which is the cohort the board has always
+// used (the dashboard shows the rank for the first one).
+model LeaderboardScoreGenre {
+  userId    String
+  genre     String
+  composite Float            @default(0)
+  totalXp   Int              @default(0)
+  score     LeaderboardScore @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, genre])
+  @@index([genre, composite(sort: Desc), totalXp(sort: Desc), userId])
+}
+
+// Cohort maxima for the min-max normalisation in the composite score. A single
+// row, refreshed with the cohort. Keeping it in the database rather than in a
+// module variable is what lets every process agree on one set of scores: the
+// old 15-second in-memory cache existed once per Next.js bundle, so the API
+// routes and the pages each recomputed their own.
+model LeaderboardStats {
+  id        String   @id @default("global")
+  maxXp     Int      @default(1)
+  maxSpeed  Int      @default(1)
+  maxStreak Int      @default(1)
+  rowCount  Int      @default(0)
+  updatedAt DateTime @default(now())
 }
 
 // ===== Studio: AI Builders =====
@@ -1120,5 +1219,42 @@ model ProjectFeedback {
   answers   String   @default("{}")
   createdAt DateTime @default(now())
 
+  @@index([createdAt])
+}
+
+// ===== Support =====
+// A help request raised from /support (web) or the Support screen (mobile).
+// The row is the source of truth: the email notification in src/lib/support.ts
+// is best-effort, so a ticket is never lost when SMTP is down or unconfigured.
+//
+// `userId` is a nullable SetNull relation rather than a required one on purpose.
+// An artist can delete their account while a ticket is still open, and the team
+// still needs the thread; `email` and `name` are therefore copied onto the row
+// at submit time instead of being read back through the relation.
+model SupportTicket {
+  id         String    @id @default(cuid())
+  // Short, human-quotable handle shown to the user and used in the subject
+  // line, so a reply can be matched to a row without pasting a cuid.
+  reference  String    @unique
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Copied from the account at submit time — see the note above.
+  name       String    @default("")
+  email      String
+  category   String    @default("other")
+  subject    String
+  message    String
+  // open | in_progress | resolved. Moved by staff in /admin/support.
+  status     String    @default("open")
+  // Free-text working notes for the team. Never shown to the artist.
+  staffNotes String    @default("")
+  // Triage context, not something the user types: app version, platform, plan.
+  meta       String    @default("{}")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  resolvedAt DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
   @@index([createdAt])
 }

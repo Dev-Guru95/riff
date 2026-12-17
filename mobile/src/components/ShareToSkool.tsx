@@ -10,6 +10,7 @@ import * as Clipboard from "expo-clipboard";
 
 import type { SharePayload } from "@/types/api";
 import { openInBrowser } from "@/lib/links";
+import { safeLinkUrl } from "@/lib/safe-url";
 import { colors, fonts, gradients, radius } from "@/theme/tokens";
 import { Button, Modal, Text } from "./ui";
 
@@ -30,7 +31,14 @@ export function ShareToSkool({
   function copyAndOpen() {
     // Open Skool first (the Skool app when installed, else the in-app browser),
     // then copy the caption. A clipboard failure must not block the open.
-    Linking.openURL(share.url).catch(() => openInBrowser(share.url).catch(() => {}));
+    //
+    // share.url is the community URL the backend was configured with, so the
+    // scheme check is not expected to fire — but Linking.openURL hands whatever
+    // it is given to the platform, and a misconfigured env var should not be
+    // able to launch something else. openInBrowser checks on its own.
+    const url = safeLinkUrl(share.url);
+    if (!url) return;
+    Linking.openURL(url).catch(() => openInBrowser(url).catch(() => {}));
     Clipboard.setStringAsync(share.caption)
       .then(() => setCopied(true))
       .catch(() => {});

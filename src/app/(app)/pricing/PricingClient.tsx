@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/money";
 import type { BillingInterval } from "@/lib/pricing";
+import { redirectToStripe } from "@/lib/stripe-redirect";
 
 /** The server's priced quote for a code. Never recomputed here. */
 type DiscountQuote = {
@@ -131,7 +132,11 @@ export function UpgradeButton({
       const d = await res.json();
 
       if (res.ok && d.url) {
-        window.location.href = d.url; // redirect to Stripe Checkout
+        // Checked against the Stripe host allow-list rather than followed on
+        // trust — see src/lib/stripe-redirect.ts.
+        if (redirectToStripe(d.url)) return;
+        setErr("Checkout returned an unexpected address. Please try again.");
+        setLoading(false);
         return;
       }
       if (res.ok && d.changed) {

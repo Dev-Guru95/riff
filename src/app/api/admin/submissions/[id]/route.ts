@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, writeAudit } from "@/lib/admin";
 import { recordAchievement } from "@/lib/events";
+import { refreshUserScore } from "@/lib/leaderboard";
 import { parseBody, ok, fail, withRoute } from "@/lib/api";
 
 const schema = z.object({
@@ -34,6 +35,11 @@ export const PATCH = withRoute(async (req: Request, { params }: { params: Promis
     const result = await recordAchievement({ userId: submission.userId, xp: scaled, source: "assignment", refId: submission.assignmentId, touchStreak: false });
     xp = result.xp;
   }
+
+  // The assignment average feeds the leaderboard, and it moves whether or not
+  // the new score earns XP (a reviewer can mark a submission reviewed below the
+  // pass mark), so refresh regardless of the award above.
+  await refreshUserScore(submission.userId);
 
   await writeAudit(session.id, "submission.override", "submission", id, {
     score: body.data.aiScore,

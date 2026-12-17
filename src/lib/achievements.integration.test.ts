@@ -132,8 +132,12 @@ describe.skipIf(!HAS_DB)("track completion badges", () => {
     const first = await finishCourse(user.id, course, lessons);
     const second = await finishCourse(user.id, course, lessons); // re-complete
 
-    expect(first.rewards.trackBadge).not.toBeNull(); // newly awarded
-    expect(second.rewards.trackBadge).toBeNull(); // idempotent — nothing new
+    expect(first.rewards?.trackBadge).not.toBeNull(); // newly awarded
+    // `rewards` is the whole reward block, and it is null — not a block of
+    // nulls — on a re-completion, because onCourseCompleted only runs on the
+    // transition. Both clients read it as `rewards?.trackBadge`, so that is the
+    // contract; this assertion read `.rewards.trackBadge` and threw.
+    expect(second.rewards).toBeNull(); // idempotent — nothing new
     expect(await badgeCount(user.id, trackBadgeKey(course.slug))).toBe(1);
   });
 
@@ -173,7 +177,7 @@ describe.skipIf(!HAS_DB)("program certificate", () => {
     await finishCourse(user.id, a.course, a.lessons); // single-course program → complete
     const again = await finishCourse(user.id, a.course, a.lessons);
 
-    expect(again.rewards.certificate).toBeNull(); // not re-issued
+    expect(again.rewards).toBeNull(); // not re-issued, so no reward block at all
     expect(await prisma.certificate.count({ where: { userId: user.id } })).toBe(1);
     expect(await badgeCount(user.id, PROGRAM_BADGE_KEY)).toBe(1);
   });

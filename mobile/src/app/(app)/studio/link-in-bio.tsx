@@ -12,6 +12,7 @@ import { errorMessage } from "@/api/errors";
 import { FieldLabel, Input, RemoveButton } from "@/components/studio/shared";
 import { Button, Card, QueryView, Screen, Text } from "@/components/ui";
 import { absoluteUrl } from "@/config/env";
+import { isSafeHref } from "@/lib/safe-url";
 import { useApiQuery, useInvalidate } from "@/hooks/useApi";
 import { openInBrowser } from "@/lib/links";
 import { colors, fonts, radius } from "@/theme/tokens";
@@ -196,13 +197,27 @@ function Editor({ initial }: { initial: LinkPageDTO }) {
           <Text weight="bold" style={{ marginTop: 8, textAlign: "center" }}>{p.title || "Your name"}</Text>
           <Text variant="caption" style={{ marginTop: 4, textAlign: "center" }}>{p.bio || "Your bio…"}</Text>
           <View style={{ alignSelf: "stretch", gap: 8, marginTop: 16 }}>
+            {/* The public page only publishes links it would be willing to
+                open — http(s) or mailto, per src/lib/safe-url.ts, which the
+                server applies again in cleanLinks. Saying so here beats a link
+                quietly not appearing on the page. */}
             {p.links
               .filter((l) => l.url)
-              .map((l, i) => (
-                <View key={i} style={[s.previewLink, { borderColor: themeColor }]}>
-                  <Text numberOfLines={1}>{l.label || l.url}</Text>
-                </View>
-              ))}
+              .map((l, i) => {
+                const publishable = isSafeHref(l.url);
+                return (
+                  <View key={i} style={[s.previewLink, { borderColor: publishable ? themeColor : colors.border }]}>
+                    <Text numberOfLines={1} color={publishable ? undefined : colors.muted}>
+                      {l.label || l.url}
+                    </Text>
+                    {publishable ? null : (
+                      <Text variant="caption" color={colors.warning}>
+                        Won&apos;t publish — use a web address starting https://
+                      </Text>
+                    )}
+                  </View>
+                );
+              })}
             {p.links.length === 0 ? <Text variant="caption" style={{ textAlign: "center" }}>Add links to see them here.</Text> : null}
           </View>
         </Card>

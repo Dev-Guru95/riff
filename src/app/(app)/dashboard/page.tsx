@@ -10,8 +10,11 @@ import { getDailyGoal, getWeeklyGoals } from "@/lib/goals";
 import { getProgramProgress } from "@/lib/certificates";
 import { PROGRAM_KEY } from "@/lib/constants";
 import { buildShare } from "@/lib/share";
+import { getPlan } from "@/lib/entitlements";
+import { buildPromoView } from "@/lib/promo-view";
 import { ProgressBar, ProgressRing, Stat, Badge } from "@/components/ui";
 import { ShareToSkool } from "@/components/ShareToSkool";
+import { PromoBanner } from "@/components/PromoBanner";
 import { GoalRow } from "@/components/GoalRow";
 
 export default async function Dashboard() {
@@ -34,7 +37,7 @@ export default async function Dashboard() {
     prisma.enrollment.findFirst({ where: { userId: session.id }, include: { course: true }, orderBy: { startedAt: "asc" } }),
     getUserRanks(session.id),
   ]);
-  const [milestones, dailyGoal, weeklyGoals, programProgress, certificate] = await Promise.all([
+  const [milestones, dailyGoal, weeklyGoals, programProgress, certificate, plan] = await Promise.all([
     getMilestones(session.id),
     getDailyGoal(session.id),
     getWeeklyGoals(session.id),
@@ -42,7 +45,15 @@ export default async function Dashboard() {
     prisma.certificate.findUnique({
       where: { userId_programKey: { userId: session.id, programKey: PROGRAM_KEY } },
     }),
+    getPlan(session.id),
   ]);
+
+  // The Home page shows the live launch offer (same banner and data as the
+  // Plans page) and an always-visible upgrade entry point. A paid artist is
+  // not nagged to "upgrade" — they get a quiet Pro marker and a link to manage
+  // billing instead.
+  const promo = buildPromoView();
+  const isPaid = plan === "pro" || plan === "premium";
 
   const totalXp = level?.totalXp ?? 0;
   const lvl = resolveLevel(totalXp);
@@ -63,12 +74,39 @@ export default async function Dashboard() {
 
   return (
     <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      {/* Live launch offer — only renders while a promotion is active, and is
+          the same banner (same component, same data) the Plans page shows. On
+          Home the whole banner links to Plans. */}
+      <PromoBanner promo={promo} href="/pricing" />
+
       <header className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-bold">Hey {profile?.stageName ?? "artist"} 👋</h1>
           <p className="text-[var(--muted)] text-sm">
             Level {lvl.levelIndex + 1} · <span className="text-[var(--brand)] font-medium">{lvl.levelName}</span>
           </p>
+          {/* Always-visible upgrade entry point. Shown to Free artists as a
+              primary action; a paying artist sees a Pro marker and a manage
+              link rather than a pointless "upgrade". */}
+          <div className="mt-3">
+            {isPaid ? (
+              <span className="inline-flex items-center gap-2 text-sm">
+                <span
+                  className="text-[11px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-full text-[var(--background)]"
+                  style={{ background: "var(--gradient-brand)" }}
+                >
+                  Pro
+                </span>
+                <Link href="/settings/billing" className="text-[var(--muted)] hover:text-[var(--foreground)]">
+                  Manage plan
+                </Link>
+              </span>
+            ) : (
+              <Link href="/pricing" className="btn btn-primary">
+                {promo.active ? `Upgrade to Pro · ${promo.badge}` : "Upgrade to Pro"}
+              </Link>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <ProgressRing pct={lvl.progressPct} label={`${totalXp} XP`} size={72} />

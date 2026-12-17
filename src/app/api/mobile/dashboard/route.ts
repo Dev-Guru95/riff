@@ -10,6 +10,7 @@ import { getProgramProgress } from "@/lib/certificates";
 import { buildShare } from "@/lib/share";
 import { badgeAsset } from "@/lib/assets";
 import { levelInfo } from "@/lib/mobile/server";
+import { getPlan } from "@/lib/entitlements";
 import type { DashboardResponse } from "@/lib/mobile/types";
 
 // GET /api/mobile/dashboard — everything src/app/(app)/dashboard/page.tsx computes.
@@ -31,7 +32,7 @@ export const GET = withRoute(async () => {
     }),
     getUserRanks(session.id),
   ]);
-  const [milestones, dailyGoal, weeklyGoals, program, certificate] = await Promise.all([
+  const [milestones, dailyGoal, weeklyGoals, program, certificate, plan] = await Promise.all([
     getMilestones(session.id),
     getDailyGoal(session.id),
     getWeeklyGoals(session.id),
@@ -39,6 +40,8 @@ export const GET = withRoute(async () => {
     prisma.certificate.findUnique({
       where: { userId_programKey: { userId: session.id, programKey: PROGRAM_KEY } },
     }),
+    // Drives Home's plan marker, as on the web dashboard.
+    getPlan(session.id),
   ]);
 
   const totalXp = level?.totalXp ?? 0;
@@ -60,6 +63,7 @@ export const GET = withRoute(async () => {
 
   const body: DashboardResponse = {
     stageName,
+    plan,
     level: lvl,
     streak: { currentLen: streak?.currentLen ?? 0, longestLen: streak?.longestLen ?? 0 },
     badgesEarned: badges.length,

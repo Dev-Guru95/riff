@@ -1,8 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { prisma } from "./prisma";
+import { isEmbeddable } from "./embedding";
 
 // Fail fast in production if the secret is missing/weak — never silently fall back
 // to a forgeable default (audit finding C2).
@@ -20,6 +21,26 @@ function resolveSecret(): string {
 const SECRET = resolveSecret();
 const COOKIE = "riff_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+/**
+ * bcrypt work factor. Unchanged — what changed is which bcrypt runs it.
+ *
+ * This used `bcryptjs`, a pure-JavaScript implementation, so each hash ran on
+ * Node's single thread. The 3 December 2026 load test measured the result: riff
+ * capped at about 2.7 logins per second, and every other request stopped dead
+ * while a login was in flight — /api/health went from 9 ms to a p95 of 13.4 s
+ * at 4 logins/s, and a maximum of 27.9 s at 8.
+ *
+ * The native `bcrypt` package hashes on libuv's thread pool instead, so the
+ * event loop keeps serving other requests and hashes run in parallel up to the
+ * pool size (4 by default; raise it with UV_THREADPOOL_SIZE in the service
+ * environment if logins ever become the bottleneck again).
+ *
+ * No password reset is needed: the two implementations read each other's
+ * hashes, so every existing `$2a$` hash from bcryptjs still verifies. The seed
+ * and admin scripts (prisma/seed.ts, prisma/create-admin.ts) and the static
+ * feedback build still use bcryptjs on purpose — the last one needs the `$2a$`
+ * prefix PHP's password_verify() accepts.
+ */
 const BCRYPT_COST = 12;
 
 export type SessionUser = { id: string; email: string; role: string };
@@ -68,8 +89,15 @@ export async function setSession(user: SessionUser): Promise<string> {
   const store = await cookies();
   store.set(COOKIE, token, {
     httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // Lax is the right default and what production uses: it keeps the cookie
+    // off cross-site requests, which is most of Riff's CSRF protection.
+    // A Lax cookie is also not sent when Riff is loaded inside someone
+    // else's iframe, so while embedding is configured (RIFF_FRAME_ANCESTORS)
+    // this has to be SameSite=None or the embed can never stay signed in.
+    // None requires Secure, and giving up Lax is why src/proxy.ts enforces
+    // an Origin allow-list on state-changing API requests in that same mode.
+    sameSite: isEmbeddable ? "none" : "lax",
+    secure: isEmbeddable || process.env.NODE_ENV === "production",
     maxAge: MAX_AGE,
     path: "/",
   });

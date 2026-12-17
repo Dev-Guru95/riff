@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { ok, fail, withRoute } from "@/lib/api";
-import { computeLeaderboard, type LeaderRow } from "@/lib/leaderboard";
+import { getLeaderboardPage, getMyRow, type LeaderRow } from "@/lib/leaderboard";
 import { buildShare } from "@/lib/share";
 import { pageParam } from "@/lib/mobile/server";
 import type { LeaderboardResponse, LeaderboardRow } from "@/lib/mobile/types";
@@ -16,7 +16,11 @@ export const GET = withRoute(async (req: Request) => {
   if (!session) return fail("Not authenticated", 401);
   const page = pageParam(new URL(req.url).searchParams.get("page"));
 
-  const all = await computeLeaderboard({ scope: "global" });
+  // Same indexed page + count the web board uses.
+  const [{ rows, total }, meRow] = await Promise.all([
+    getLeaderboardPage({ scope: "global", page, pageSize: PAGE_SIZE }),
+    getMyRow(session.id),
+  ]);
   const toRow = (r: LeaderRow): LeaderboardRow => ({
     userId: r.userId,
     rank: r.rank,
@@ -30,7 +34,6 @@ export const GET = withRoute(async (req: Request) => {
     composite: r.composite,
     isMe: r.userId === session.id,
   });
-  const meRow = all.find((r) => r.userId === session.id);
 
   // The board falls back to the email prefix when there is no stage name, which
   // is what made a small early board look like a list of test accounts.
@@ -42,9 +45,9 @@ export const GET = withRoute(async (req: Request) => {
   const body: LeaderboardResponse = {
     page,
     pageSize: PAGE_SIZE,
-    hasNext: all.length > page * PAGE_SIZE,
-    total: all.length,
-    rows: all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(toRow),
+    hasNext: total > page * PAGE_SIZE,
+    total,
+    rows: rows.map(toRow),
     me: meRow ? toRow(meRow) : null,
     share: meRow
       ? buildShare({

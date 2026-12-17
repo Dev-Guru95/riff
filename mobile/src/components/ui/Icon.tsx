@@ -235,6 +235,15 @@ const PATHS = {
       <Path d="M6 4.5h12l2.5 9v4.4a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V13.5z" />
     </>
   ),
+  // Support. Mirrors the web's `lifebuoy` in src/components/icons.tsx — a
+  // reused "chat" would collide with the AI Coach in the same nav list.
+  lifebuoy: (
+    <>
+      <Circle cx="12" cy="12" r="8.5" />
+      <Circle cx="12" cy="12" r="3.5" />
+      <Path d="m6 6 3.5 3.5M18 6l-3.5 3.5M6 18l3.5-3.5M18 18l-3.5-3.5" />
+    </>
+  ),
   graduation: (
     <>
       <Path d="m12 4 9.5 4.4L12 12.8 2.5 8.4 12 4Z" />

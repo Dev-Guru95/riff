@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { computeLeaderboard } from "./leaderboard";
+import { getLeaderboardTop } from "./leaderboard";
 import { notify } from "./notifications";
 
 function weekKey(d: Date): string {
@@ -18,28 +18,55 @@ function weekKey(d: Date): string {
  */
 export async function issueLeaderboardRewards(topN = 1000, rewardCode = "TOP1000") {
   const period = weekKey(new Date());
-  const board = await computeLeaderboard({ scope: "global" });
-  const top = board.slice(0, topN);
+  // Only the artists being rewarded are read into memory. This used to load the
+  // entire board — the same full-cohort scan that made /dashboard fail past
+  // 32,765 artists (see src/lib/leaderboard.ts).
+  const top = await getLeaderboardTop(topN);
+  const ranked = await prisma.leaderboardScore.count();
 
   // Persist a historical snapshot of the whole board (audit: historical rankings).
   // Skip if this period was already snapshotted.
   const already = await prisma.leaderboardSnapshot.count({ where: { scope: "global", periodKey: period } });
   if (already === 0) {
-    for (const row of board) {
-      await prisma.leaderboardSnapshot.create({
-        data: { userId: row.userId, scope: "global", rank: row.rank, composite: row.composite, periodKey: period },
-      });
-    }
+    // One statement for the whole board, not one INSERT per artist: the old loop
+    // was 100,000 round-trips on a 100,000-artist board. The ranking order is
+    // the same one the board is read in.
+    await prisma.$executeRaw`
+      INSERT INTO "LeaderboardSnapshot" ("id", "userId", "scope", "rank", "composite", "periodKey", "capturedAt")
+      SELECT
+        -- Prisma generates cuids in the client, so a set-based insert has to
+        -- supply the key itself. gen_random_uuid() is core in Postgres 13+.
+        GEN_RANDOM_UUID()::text,
+        "userId",
+        'global',
+        (ROW_NUMBER() OVER (ORDER BY "composite" DESC, "totalXp" DESC, "userId" ASC))::int,
+        "composite",
+        ${period},
+        CURRENT_TIMESTAMP
+      FROM "LeaderboardScore"
+    `;
   }
 
   const coupon = await prisma.coupon.findUnique({ where: { code: rewardCode } });
+
+  // Which of the top artists were already told about this period. Read in
+  // chunks, in bulk: one query per 500 artists rather than one per artist, and
+  // small enough that the bind-variable ceiling is never in sight.
+  const alreadyNotified = new Set<string>();
+  for (let i = 0; i < top.length; i += 500) {
+    const ids = top.slice(i, i + 500).map((r) => r.userId);
+    const rows = await prisma.notification.findMany({
+      where: { userId: { in: ids }, type: "reward", body: { contains: period } },
+      select: { userId: true },
+      distinct: ["userId"],
+    });
+    for (const r of rows) alreadyNotified.add(r.userId);
+  }
+
   let notified = 0;
   for (const row of top) {
     // One reward notification per user per period.
-    const exists = await prisma.notification.findFirst({
-      where: { userId: row.userId, type: "reward", body: { contains: period } },
-    });
-    if (exists) continue;
+    if (alreadyNotified.has(row.userId)) continue;
     await notify(row.userId, {
       type: "reward",
       title: `🎁 You ranked #${row.rank} — reward unlocked!`,
@@ -49,5 +76,5 @@ export async function issueLeaderboardRewards(topN = 1000, rewardCode = "TOP1000
     notified++;
   }
 
-  return { period, ranked: board.length, rewarded: top.length, notified };
+  return { period, ranked, rewarded: top.length, notified };
 }

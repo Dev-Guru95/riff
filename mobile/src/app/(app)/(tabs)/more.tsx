@@ -24,6 +24,7 @@ const LINKS: NavItem[] = [
   { href: "/pricing", label: "Plans", icon: "card" },
   // Account deletion must be discoverable from inside the app (Play policy).
   { href: "/settings", label: "Settings", icon: "settings" },
+  { href: "/support", label: "Support", icon: "lifebuoy" },
 ];
 
 function NavLink({ item }: { item: NavItem }) {

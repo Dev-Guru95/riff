@@ -34,6 +34,9 @@ const LINKS: NavItem[] = [
   // Play's User Data policy requires account deletion to be discoverable from
   // inside the app, and this is the route that leads to it.
   { href: "/settings", label: "Settings", icon: "settings" },
+  // Support belongs beside Settings rather than at the top: it is where an
+  // artist goes when something is wrong, not part of the daily loop.
+  { href: "/support", label: "Support", icon: "lifebuoy" },
 ];
 
 // "/boards" should stay lit on "/boards/abc", but "/" must not match everything.

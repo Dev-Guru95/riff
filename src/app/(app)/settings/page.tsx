@@ -52,6 +52,7 @@ export default async function SettingsPage() {
         </dl>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/settings/billing" className="btn btn-ghost">Billing</Link>
+          <Link href="/support" className="btn btn-ghost">Support</Link>
           <Link href="/privacy" className="btn btn-ghost">Privacy policy</Link>
         </div>
       </section>

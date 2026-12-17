@@ -31,8 +31,11 @@ ARCHIVE="$TMP/riff-staging.tar.gz"
 
 if [ "$DIRTY" = "1" ]; then
   echo "==> Packaging working tree (including uncommitted changes)"
-  # Tracked files as they currently are on disk, ignoring .gitignore'd junk.
-  git ls-files -z | tar -czf "$ARCHIVE" --null -T -
+  # Tracked files as they currently are on disk, PLUS new files that are not
+  # yet tracked — otherwise a brand-new source file is silently left behind and
+  # the build fails on the server with "module not found". --exclude-standard
+  # keeps .gitignore'd junk (node_modules, .next, .env) out.
+  git ls-files -z --cached --others --exclude-standard | tar -czf "$ARCHIVE" --null -T -
 else
   echo "==> Packaging $REF ($(git rev-parse --short "$REF"))"
   git archive --format=tar.gz -o "$ARCHIVE" "$REF"

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
 import { renderMarkdown } from "@/lib/markdown";
 import { ReportControl } from "@/components/ReportControl";
+import { safeHref } from "@/lib/safe-url";
 
 type Cap = Record<string, boolean>;
 type Label = { id: string; name: string; color: string };
@@ -405,7 +406,14 @@ export function CardModal({
                 {detail.attachments.map((a) => (
                   <div key={a.id} className="flex items-center gap-2 text-sm card bg-[var(--surface-2)] px-2.5 py-1.5 group">
                     <span>📎</span>
-                    <a href={a.url} target="_blank" rel="noopener noreferrer" className="flex-1 truncate hover:text-[var(--brand)]">{a.name}</a>
+                    {/* The upload route only ever stores a /uploads/ path, but
+                        the link is checked here too rather than on that promise
+                        alone — see src/lib/safe-url.ts. */}
+                    {safeHref(a.url) ? (
+                      <a href={safeHref(a.url)} target="_blank" rel="noopener noreferrer" className="flex-1 truncate hover:text-[var(--brand)]">{a.name}</a>
+                    ) : (
+                      <span className="flex-1 truncate text-[var(--muted)]" title="This attachment has an address Riff will not open">{a.name}</span>
+                    )}
                     <span className="text-xs text-[var(--muted)] whitespace-nowrap">{humanSize(a.size)}</span>
                     {editable && (
                       <button className="text-xs text-[var(--muted)] opacity-0 group-hover:opacity-100 hover:text-[var(--brand-2)]" onClick={() => deleteAttachment(a.id)}>✕</button>

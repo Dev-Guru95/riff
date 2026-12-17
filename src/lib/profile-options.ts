@@ -1,11 +1,11 @@
 /**
  * Choices for the artist profile: country and genre.
  *
- * Both feed the leaderboard — `computeLeaderboard({ scope: "country" })` matches
- * on `User.countryCode` and `{ scope: "genre" }` on the first entry of
- * `ArtistProfile.genres`. They are stored as stable lowercase/uppercase codes
- * rather than free text so two artists who pick the same thing actually rank
- * against each other.
+ * Both feed the leaderboard: the country rank counts artists with the same
+ * `User.countryCode`, and the genre rank counts the artists who list the first
+ * entry of `ArtistProfile.genres` (see `getUserRanks` in src/lib/leaderboard.ts).
+ * They are stored as stable lowercase/uppercase codes rather than free text so
+ * two artists who pick the same thing actually rank against each other.
  */
 
 /**

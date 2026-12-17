@@ -69,7 +69,7 @@ would in production.
 Sharing the VPS means staging competes for RAM. The box has ~3.8 GB and both
 apps idle around 230 MB, so there is room — but staging's pm2 config caps it at
 `max_memory_restart: 400M` so it restarts rather than pushing the live site into
-swap.
+swap. Production carries the same guard at `600M`.
 
 ## Limits worth knowing before you test
 

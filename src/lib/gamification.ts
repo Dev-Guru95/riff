@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { resolveLevel, trackBadgeKey, trackBadgeOrder, type XpSource } from "./constants";
 import { notify } from "./notifications";
+import { refreshUserScore } from "./leaderboard";
 
 /** Today's date in the user's local frame as YYYY-MM-DD (UTC fallback). */
 export function todayKey(tz = "UTC"): string {
@@ -62,6 +63,12 @@ export async function awardXp(
   });
 
   const newBadges = result.duplicate ? [] : await evaluateBadges(userId);
+
+  // Every scoring event funnels through here (lessons, quizzes, assignments,
+  // missions and the streak bonus all award XP), so this is where the artist's
+  // leaderboard row is brought up to date. A few indexed statements for one
+  // artist, instead of the whole cohort being re-derived on the next read.
+  if (!result.duplicate) await refreshUserScore(userId);
 
   // Notify on meaningful moments (level-up + new badges).
   if (result.leveledUp) {
@@ -249,6 +256,9 @@ async function rollbackRewardsForRefs(refIds: string[]): Promise<void> {
       create: { userId, totalXp, levelIndex: level.levelIndex, levelKey: level.levelKey },
       update: { totalXp, levelIndex: level.levelIndex, levelKey: level.levelKey },
     });
+    // Reversed XP has to come off the board too, or a deleted course keeps
+    // paying for its rank until the next cohort refresh.
+    await refreshUserScore(userId);
   }
 }
 

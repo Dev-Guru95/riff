@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { redirectToStripe } from "@/lib/stripe-redirect";
 
 export function ManageBillingButton() {
   const [loading, setLoading] = useState(false);
@@ -12,8 +13,15 @@ export function ManageBillingButton() {
     setErr(null);
     const res = await fetch("/api/billing/portal", { method: "POST" });
     const d = await res.json();
-    if (res.ok && d.url) window.location.href = d.url;
-    else { setErr(d.error ?? "Could not open billing portal"); setLoading(false); }
+    // Checked against the Stripe host allow-list rather than followed on trust
+    // — see src/lib/stripe-redirect.ts.
+    if (res.ok && redirectToStripe(d.url)) return;
+    setErr(
+      res.ok && d.url
+        ? "The billing portal returned an unexpected address. Please try again."
+        : d.error ?? "Could not open billing portal",
+    );
+    setLoading(false);
   }
 
   return (
