@@ -22,17 +22,17 @@ const siteUrl = process.env.APP_URL || "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Riff — Learn the Business Behind the Music",
+  title: "RIFF — Grow the Business Behind Your Music",
   description:
-    "AI-powered education for independent artists: marketing, branding, growth, and the music business.",
+    "AI-powered training and tools for independent artists: branding, fan growth, marketing and revenue — your entire business, accelerated.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    siteName: "Riff",
+    siteName: "RIFF",
     url: "/",
-    title: "Riff — Learn the Business Behind the Music",
+    title: "RIFF — Grow the Business Behind Your Music",
     description:
-      "AI-powered education for independent artists: marketing, branding, growth, and the music business.",
+      "AI-powered training and tools for independent artists: branding, fan growth, marketing and revenue — your entire business, accelerated.",
   },
 };
 

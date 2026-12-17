@@ -133,7 +133,7 @@ export default async function Home() {
           <div>
             <div className="eyebrow mb-4">The all-in-one platform for independent artists</div>
             <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight leading-[1.05]">
-              Learn the <span className="text-gradient-brand">business</span> behind the music.
+              Grow the <span className="text-gradient-brand">business</span> behind your music.
             </h1>
             <p className="text-lg text-[var(--muted)] mt-5 max-w-xl leading-relaxed">
               You can already make the music. RIFF teaches you how to run it — and hands you the tools to do it.
