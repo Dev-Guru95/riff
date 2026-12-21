@@ -39,7 +39,7 @@ export const PLAN_META: Record<PlanKeyLike, { name: string; tagline: string; aud
 export const PLAN_HIGHLIGHTS: Record<PlanKeyLike, string[]> = {
   free: [
     "All 8 course tracks, quizzes & certificates",
-    "AI Coach — 5 messages a day",
+    "AI Coach — 5 a day, with verified community access",
     "1 social account audited",
     "Studio planners: brand kit, fans, finance, goals",
     "30-day AI career roadmap",
@@ -92,9 +92,12 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     rows: [
       {
         label: "AI Coach messages",
-        // Enforced: withinCoachQuota() in src/lib/entitlements.ts.
-        hint: "A music-marketing mentor that knows your genre, goals and scores.",
-        free: "5 a day",
+        // Access gate: resolveCoachAccess() in src/lib/coach-access.ts — a free
+        // plan alone does NOT open the Coach; verified community membership (or
+        // Whop entitlement) does. Daily cap once in: withinCoachQuota() in
+        // src/lib/entitlements.ts. Both halves must stay true on this card.
+        hint: "A music-marketing mentor that knows your genre, goals and scores. Free access needs verified community membership.",
+        free: "5 a day, with community access",
         pro: "Unlimited",
       },
       {

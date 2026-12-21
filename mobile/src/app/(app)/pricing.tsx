@@ -25,7 +25,6 @@ import { router, Stack, type Href } from "expo-router";
 import { Button, Card, Chip, QueryView, Screen, Text } from "@/components/ui";
 import { useApiQuery } from "@/hooks/useApi";
 import { openLink } from "@/lib/links";
-import { formatMoney } from "@/lib/money";
 import { colors } from "@/theme/tokens";
 import type { BillingResponse } from "@/types/api";
 
@@ -38,8 +37,7 @@ export default function Pricing() {
       <View>
         <Text variant="title">Plans</Text>
         <Text variant="small" style={{ marginTop: 4 }}>
-          What each plan includes. Paid plans are managed on the Riff website — changes you make
-          there show up here automatically. Got a code? Apply it below.
+          What each plan includes. Got a code? Apply it below.
         </Text>
       </View>
       <QueryView query={query}>
@@ -54,9 +52,9 @@ export default function Pricing() {
                     <Text variant="heading" weight="bold" style={{ flex: 1 }}>{p.name}</Text>
                     {isCurrent ? <Chip label="Your plan" tone="brand" /> : null}
                   </View>
-                  <Text variant="small" style={{ marginBottom: 12 }}>
-                    {p.priceCents > 0 ? `${formatMoney(p.priceCents, d.currency)} / month` : "Free"}
-                  </Text>
+                  {/* No price is shown in the app: pricing alongside a plan reads as
+                      an offer to sell, which guideline 3.1.1 and Play's Payments policy
+                      reserve for in-app purchase. The plan and its features only. */}
                   <View style={{ gap: 6 }}>
                     {p.features.map((f) => (
                       <View key={f} style={{ flexDirection: "row", gap: 8 }}>

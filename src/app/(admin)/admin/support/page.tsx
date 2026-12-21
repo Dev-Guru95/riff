@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { PageHeader, EmptyState, Chip, StatCard } from "@/components/ui";
-import { STATUSES, categoryLabel, statusLabel } from "@/lib/support";
+import { STATUSES, categoryLabel, statusLabel, slaState, slaLabel, hoursWaiting } from "@/lib/support";
 import { SupportTicketActions } from "./SupportTicketActions";
 import { mailtoHref } from "@/lib/safe-url";
 
@@ -91,6 +91,9 @@ export default async function AdminSupportPage({
               .filter(([k, v]) => k !== "userAgent" && v !== undefined && v !== null && v !== "")
               .map(([k, v]) => `${k}: ${String(v)}`);
 
+            const sla = slaState(t);
+            const waiting = hoursWaiting(t);
+
             return (
               <article key={t.id} className="card p-5">
                 <header className="flex items-start justify-between gap-3 flex-wrap mb-3">
@@ -107,6 +110,13 @@ export default async function AdminSupportPage({
                     <Chip tone={t.status === "resolved" ? "success" : t.status === "open" ? "brand" : "muted"}>
                       {statusLabel(t.status)}
                     </Chip>
+                    {/* Response SLA. Shown only when there is something to act
+                        on, so a healthy queue stays quiet. */}
+                    {sla === "overdue" || sla === "due-soon" ? (
+                      <Chip tone={sla === "overdue" ? "danger" : "warning"}>
+                        {slaLabel(sla, waiting)}
+                      </Chip>
+                    ) : null}
                     <Chip>{categoryLabel(t.category)}</Chip>
                   </div>
                 </header>

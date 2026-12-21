@@ -35,13 +35,6 @@ export type CoachAccess = {
   fromWhop: boolean;
 };
 
-const DENY_COMMUNITY: CoachAccess = {
-  allowed: false,
-  via: null,
-  reason: "needs-community",
-  fromWhop: false,
-};
-
 /**
  * Resolve Coach access for a signed-in Riff user.
  *

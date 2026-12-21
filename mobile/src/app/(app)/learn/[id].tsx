@@ -120,7 +120,8 @@ export default function LessonScreen() {
   }, [lockedSlug]);
 
   return (
-    <Screen onRefresh={query.refetch}>
+    // bottomOffset clears "Save response", which sits below the response field.
+    <Screen onRefresh={query.refetch} bottomOffset={96}>
       <Stack.Screen options={{ title: query.data?.lesson.courseTitle ?? "Lesson" }} />
       {locked ? (
         <EmptyState icon="lock" title="This lesson is locked" body={errorMessage(err)} />

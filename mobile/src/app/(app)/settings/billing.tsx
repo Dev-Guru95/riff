@@ -4,7 +4,8 @@
 // that portal can start and change paid subscriptions, which makes it a
 // purchasing mechanism under App Store guideline 3.1.1 and Google Play's
 // Payments policy, and linking out to one is the same violation as embedding
-// it. Subscriptions are bought, changed and cancelled on the Riff website.
+// it. Where a plan may be bought is deliberately not stated in the app either:
+// naming an external purchase route is itself steering.
 //
 // Redeeming a discount code is not a purchase, so that one lives in the app:
 // "Have a code?" opens /checkout. See that screen for where the line is.
@@ -61,7 +62,7 @@ export default function Billing() {
               <Text variant="caption">
                 {sub?.provider === "promo"
                   ? "This plan was activated with a code, so there's nothing to pay and no card on file."
-                  : "Your plan is managed on the Riff website. Anything you change there appears here automatically."}
+                  : "Your plan and anything you change on it appear here automatically."}
               </Text>
 
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

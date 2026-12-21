@@ -6,6 +6,7 @@ import { rateLimit, clientIp, LIMITS } from "@/lib/ratelimit";
 import { track } from "@/lib/analytics";
 import { normalizeReferral } from "@/lib/referral";
 import { refreshUserScore } from "@/lib/leaderboard";
+import { notifyAdminsOfSignup } from "@/lib/admin-notify";
 
 const schema = z.object({
   email: z.string().email(),
@@ -60,5 +61,10 @@ export const POST = withRoute(async (req: Request) => {
 
   await track("signup", user.id, referralSource ? { ref: referralSource } : {});
   const token = await setSession({ id: user.id, email: user.email, role: user.role });
+  // Best effort and awaited, so a slow mail server cannot leave the request
+  // hanging after the response: notifyAdminsOfSignup never throws and never
+  // blocks on a failure. Registration succeeds regardless.
+  await notifyAdminsOfSignup({ id: user.id, name: data.stageName ?? null, email: user.email });
+
   return ok({ id: user.id, email: user.email, ...(isNativeClient(req) ? { role: user.role, token } : {}) }, 201);
 });

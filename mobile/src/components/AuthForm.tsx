@@ -53,7 +53,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <Screen edges="all" contentStyle={styles.wrap}>
+    <Screen edges="all" contentStyle={styles.wrap} bottomOffset={96}>
       <Card style={styles.card}>
         {/* The approved primary lockup, matching the web's auth card. */}
         <View style={styles.mark} accessibilityRole="header" accessibilityLabel="Riff">
@@ -185,7 +185,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, justifyContent: "center" },
+  // paddingBottom is load-bearing, not cosmetic. With only `flexGrow: 1` plus
+  // `justifyContent: "center"` the content container is exactly the viewport
+  // height, so the scrollable extent is zero and the keyboard handler has
+  // nowhere to scroll — "Create account" stays behind the keyboard. The padding
+  // gives it room to move.
+  wrap: { flexGrow: 1, justifyContent: "center", paddingBottom: 96 },
   card: { padding: 32, width: "100%", maxWidth: 384, alignSelf: "center" },
   // No marginBottom: the lockup's clear-space zone supplies the gap.
   mark: { alignSelf: "flex-start" },

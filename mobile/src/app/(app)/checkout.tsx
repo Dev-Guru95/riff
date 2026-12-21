@@ -138,17 +138,10 @@ export default function Checkout() {
               <View>
                 <Text variant="title">Checkout</Text>
                 <Text variant="small" style={{ marginTop: 4 }}>
-                  {info?.name ?? plan} — {money(info?.priceCents ?? 0)} a month. Have a code? Apply it below.
+                  {info?.name ?? plan}. Have a code? Apply it below.
                 </Text>
-                {/* The offer is shown, not sold: annual billing and the
-                    discounted rate are bought on the website, which is the
-                    only place that takes payment at all. */}
-                {d.promo ? (
-                  <Text variant="small" color={colors.accent} style={{ marginTop: 6 }}>
-                    {d.promo.badge} · {d.promo.name} — {d.promo.percentOff}% off every plan, monthly or annual, on
-                    the Riff website until {new Date(d.promo.endsAt).toLocaleDateString()}.
-                  </Text>
-                ) : null}
+                {/* No promotional banner here. A website-only offer advertised in
+                    the app is external-purchase steering, whatever wording it uses. */}
               </View>
 
               {/* Discount code */}
@@ -222,15 +215,16 @@ export default function Checkout() {
                   fullWidth
                 />
               ) : (
-                // No purchase mechanism and no call to action pointing at one:
-                // paid plans are bought on the website, and saying where is not
-                // the same as linking there.
+                // No purchase mechanism and no pointer to one. Redemption is the
+                // only action the app offers, so a code that does not cover the
+                // whole price simply cannot complete here. Where else a plan might
+                // be obtained is deliberately not mentioned.
                 <Card style={{ padding: 20, gap: 6 }}>
-                  <Text weight="semibold">Paid plans are managed on the Riff website</Text>
+                  <Text weight="semibold">This code doesn\u2019t cover the full plan</Text>
                   <Text variant="small">
                     {quote
-                      ? "This code reduces the price but doesn't cover it, so there's still an amount to pay. Sign in on the Riff website to finish — your code works there too."
-                      : "Riff doesn't take payments in the app. Sign in on the Riff website to change your plan; anything you change there shows up here automatically."}
+                      ? "It reduces the price but doesn\u2019t bring it to zero, so it can\u2019t be activated here. A code that covers the plan in full will activate it straight away."
+                      : "Enter a code that covers the plan in full and it will activate straight away."}
                   </Text>
                 </Card>
               )}

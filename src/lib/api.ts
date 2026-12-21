@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AiUnavailableError } from "./deepseek";
 
 export function ok<T>(data: T, status = 200) {
   return NextResponse.json(data, { status });
@@ -28,6 +29,9 @@ export function withRoute<A extends unknown[]>(
       return await handler(req, ...args);
     } catch (err) {
       console.error(`[route] ${req.method} ${new URL(req.url).pathname} failed:`, err);
+      // Real AI generation being unavailable is not an unknown server fault: say so
+      // plainly (503) rather than returning fabricated output or a vague 500.
+      if (err instanceof AiUnavailableError) return fail(err.message, 503);
       return fail("Something went wrong. Please try again.", 500);
     }
   };

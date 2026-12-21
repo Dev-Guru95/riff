@@ -1,15 +1,20 @@
-// Caption & Hashtag Generator (Track 2). Uses DeepSeek when keyed; otherwise a
-// deterministic mock so it runs fully offline like the rest of the AI features.
-import { deepseekChat, hasDeepseek } from "./deepseek";
+// Caption & Hashtag Generator (Track 2). Uses DeepSeek when keyed. The mock below
+// is a development-only offline path: in production `aiMockFallback` throws rather
+// than let template text pass for generated output.
+import { aiMockFallback, deepseekChat, hasDeepseek } from "./deepseek";
 
 export type CaptionResult = { captions: string[]; hashtags: string[] };
 export type CaptionInput = { topic: string; platform: string; tone: string };
 
 export async function generateCaptions(input: CaptionInput): Promise<CaptionResult> {
-  if (!hasDeepseek()) return mock(input);
+  if (!hasDeepseek()) {
+    aiMockFallback("caption");
+    return mock(input);
+  }
   try {
     return await ds(input);
-  } catch {
+  } catch (err) {
+    aiMockFallback("caption", err);
     return mock(input);
   }
 }

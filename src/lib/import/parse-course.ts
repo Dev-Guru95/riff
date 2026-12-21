@@ -28,8 +28,12 @@ export async function parseCourse(rawText: string, filename: string): Promise<Pa
       const course = await aiParse(text, filename);
       // Guard against an empty/degenerate AI result.
       if (course.modules.length) return { course, method: "ai", truncated };
-    } catch {
-      /* fall through to heuristic */
+    } catch (err) {
+      // Honest fallback: the heuristic parser is real parsing and the caller is
+      // told via method:"heuristic". Logged so a broken key is visible.
+      console.error(
+        `[ai:import] DeepSeek parse failed, using heuristic — ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
   return { course: heuristicParse(text, filename), method: "heuristic", truncated };

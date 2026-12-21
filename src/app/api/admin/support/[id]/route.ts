@@ -34,14 +34,23 @@ export const PATCH = withRoute(async (req: Request, { params }: { params: Promis
 
   const ticket = await prisma.supportTicket.findUnique({
     where: { id },
-    select: { id: true, status: true, reference: true },
+    select: { id: true, status: true, reference: true, firstRespondedAt: true },
   });
   if (!ticket) return fail("Ticket not found", 404);
 
   // resolvedAt is derived from the status rather than sent by the client, so
   // "resolved" and "has a resolved date" can never disagree. Re-opening a
   // resolved ticket clears it again.
-  const data: { status?: string; staffNotes?: string; resolvedAt?: Date | null } = {};
+  const data: {
+    status?: string;
+    staffNotes?: string;
+    resolvedAt?: Date | null;
+    firstRespondedAt?: Date;
+  } = {};
+
+  // First staff touch of any kind stops the 12-hour response clock. Set once
+  // and never moved, so a later edit cannot make a late ticket look punctual.
+  if (!ticket.firstRespondedAt) data.firstRespondedAt = new Date();
   if (status !== undefined) {
     data.status = status;
     if (status === "resolved") data.resolvedAt = new Date();
@@ -52,7 +61,14 @@ export const PATCH = withRoute(async (req: Request, { params }: { params: Promis
   const updated = await prisma.supportTicket.update({
     where: { id },
     data,
-    select: { id: true, status: true, staffNotes: true, resolvedAt: true, updatedAt: true },
+    select: {
+      id: true,
+      status: true,
+      staffNotes: true,
+      resolvedAt: true,
+      updatedAt: true,
+      firstRespondedAt: true,
+    },
   });
 
   // Who moved which ticket, on the same append-only trail as every other

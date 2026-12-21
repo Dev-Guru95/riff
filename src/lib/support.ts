@@ -199,3 +199,56 @@ export function supportTicketEmail(ticket: TicketForEmail) {
 
   return { subject, text, html };
 }
+
+// ---- Response SLA ---------------------------------------------------------
+
+/**
+ * Hours a ticket may wait for its FIRST staff response.
+ *
+ * This is an internal working target, not a promise made to artists: nothing in
+ * the user-facing support copy quotes it, and it should stay that way unless
+ * the team is actually staffed to guarantee it.
+ */
+export const SLA_HOURS = 12;
+
+const SLA_MS = SLA_HOURS * 60 * 60 * 1000;
+
+export type SlaState = "answered" | "due-soon" | "overdue" | "within";
+
+export type SlaTicket = {
+  createdAt: Date;
+  firstRespondedAt: Date | null;
+  status: string;
+};
+
+/**
+ * Where a ticket stands against the response SLA.
+ *
+ *   answered  — staff have already responded, or it is resolved. Clock stopped.
+ *   overdue   — unanswered and past {@link SLA_HOURS}.
+ *   due-soon  — unanswered with under two hours left.
+ *   within    — unanswered, comfortably inside the window.
+ *
+ * Measured from arrival to FIRST response, so a long-running ticket that was
+ * picked up promptly is not counted as a breach.
+ */
+export function slaState(ticket: SlaTicket, now: Date = new Date()): SlaState {
+  if (ticket.firstRespondedAt || ticket.status === "resolved") return "answered";
+  const elapsed = now.getTime() - ticket.createdAt.getTime();
+  if (elapsed >= SLA_MS) return "overdue";
+  if (elapsed >= SLA_MS - 2 * 60 * 60 * 1000) return "due-soon";
+  return "within";
+}
+
+/** Whole hours a ticket has been waiting for its first response. */
+export function hoursWaiting(ticket: SlaTicket, now: Date = new Date()): number {
+  const end = ticket.firstRespondedAt ?? now;
+  return Math.max(0, Math.floor((end.getTime() - ticket.createdAt.getTime()) / (60 * 60 * 1000)));
+}
+
+/** Short label for the admin queue. Empty when there is nothing to flag. */
+export function slaLabel(state: SlaState, hours: number): string {
+  if (state === "overdue") return `Overdue — ${hours}h`;
+  if (state === "due-soon") return `Due soon — ${hours}h`;
+  return "";
+}

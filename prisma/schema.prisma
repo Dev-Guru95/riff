@@ -1253,8 +1253,15 @@ model SupportTicket {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   resolvedAt DateTime?
+  // When a member of staff first acted on the ticket (moved its status or wrote
+  // a working note). This is what the 12-hour SLA is measured against: a ticket
+  // is overdue when it is still unanswered 12 hours after it arrived, which is
+  // not the same as unresolved. Null means nobody has touched it yet.
+  firstRespondedAt DateTime?
 
   @@index([status, createdAt])
   @@index([userId])
   @@index([createdAt])
+  // Serves the overdue queue: unanswered tickets, oldest first.
+  @@index([firstRespondedAt, createdAt])
 }

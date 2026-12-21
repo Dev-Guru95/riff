@@ -15,6 +15,7 @@ export function Screen({
   scroll = true,
   contentStyle,
   edges = "bottom",
+  bottomOffset = 24,
 }: {
   children: React.ReactNode;
   /** Enables pull-to-refresh. Should return the refetch promise. */
@@ -23,6 +24,13 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
   /** Screens under a native header only need the bottom inset. */
   edges?: "bottom" | "all" | "none";
+  /**
+   * Clearance kept between the focused input and the top of the keyboard.
+   * Raise it on screens whose submit button sits BELOW the last input: 24px
+   * clears the field itself but still leaves a button hidden behind the
+   * keyboard. Defaults to 24.
+   */
+  bottomOffset?: number;
 }) {
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
@@ -48,7 +56,7 @@ export function Screen({
       style={styles.root}
       contentContainerStyle={[styles.content, pad, contentStyle]}
       keyboardShouldPersistTaps="handled"
-      bottomOffset={24}
+      bottomOffset={bottomOffset}
       refreshControl={
         onRefresh ? (
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand} colors={[colors.brand]} progressBackgroundColor={colors.surface} />

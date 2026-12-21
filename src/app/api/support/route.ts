@@ -17,6 +17,7 @@ import {
   supportRecipients,
   supportTicketEmail,
 } from "@/lib/support";
+import { notifyAdminsOfTicket } from "@/lib/admin-notify";
 
 // /api/support — the artist side of the support feature. Serves both surfaces:
 // the web form at /support (session cookie) and the mobile Support screen
@@ -135,6 +136,16 @@ export const POST = withRoute(async (req: Request) => {
       console.error(`[support] ${ticket.reference} stored but not emailed: ${sent.reason}`);
     }
   }
+
+  // In-app bell for staff, alongside the email above. Separate channel so a
+  // missing SMTP config still leaves a visible trace in the admin UI.
+  await notifyAdminsOfTicket({
+    id: ticket.id,
+    reference: ticket.reference,
+    subject: ticket.subject,
+    name: ticket.name,
+    email: ticket.email,
+  });
 
   return ok({ id: ticket.id, reference: ticket.reference, status: ticket.status }, 201);
 });
