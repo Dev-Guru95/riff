@@ -7,6 +7,7 @@ import { track } from "@/lib/analytics";
 import { normalizeReferral } from "@/lib/referral";
 import { refreshUserScore } from "@/lib/leaderboard";
 import { notifyAdminsOfSignup } from "@/lib/admin-notify";
+import { attachReferral } from "@/lib/affiliate";
 
 const schema = z.object({
   email: z.string().email(),
@@ -61,6 +62,11 @@ export const POST = withRoute(async (req: Request) => {
 
   await track("signup", user.id, referralSource ? { ref: referralSource } : {});
   const token = await setSession({ id: user.id, email: user.email, role: user.role });
+  // Affiliate attribution, fixed now and never revisited. Silent on every
+  // refusal (self-referral, unknown code, already referred): a registration
+  // must not fail because a referral could not be credited.
+  await attachReferral(user.id, referralSource);
+
   // Best effort and awaited, so a slow mail server cannot leave the request
   // hanging after the response: notifyAdminsOfSignup never throws and never
   // blocks on a failure. Registration succeeds regardless.

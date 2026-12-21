@@ -23,12 +23,16 @@ const LINKS: NavItem[] = [
   { href: "/missions", label: "Missions", icon: "target" },
   { href: "/studio", label: "Studio", icon: "disc" },
   { href: "/boards", label: "Projects", icon: "kanban" },
+  // "Releases", not "Projects": /boards already owns that word in this nav, and
+  // two identical labels would read as the same feature twice.
+  { href: "/releases", label: "Releases", icon: "music" },
   { href: "/audit", label: "Audit", icon: "layers" },
   { href: "/roadmap", label: "Roadmap", icon: "route" },
   { href: "/community", label: "Community", icon: "community" },
   // One feature, one name. This read "Ranks" while the page title and the
   // dashboard card both said "Leaderboard", which made it look like two places.
   { href: "/leaderboard", label: "Leaderboard", icon: "trophy" },
+  { href: "/affiliate", label: "Affiliate", icon: "dollar" },
   { href: "/pricing", label: "Plans", icon: "card" },
   // Settings must be reachable from the app shell, not only by typing the URL:
   // Play's User Data policy requires account deletion to be discoverable from

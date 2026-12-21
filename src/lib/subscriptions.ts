@@ -187,9 +187,9 @@ export function subscriptionIdForInvoice(invoice: Stripe.Invoice): string | null
 export async function recordInvoice(
   invoice: Stripe.Invoice,
   status: "paid" | "failed",
-): Promise<void> {
+): Promise<string | null> {
   const customerId = typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
-  if (!invoice.id) return;
+  if (!invoice.id) return null;
 
   const sub = customerId
     ? await prisma.subscription.findUnique({
@@ -199,7 +199,7 @@ export async function recordInvoice(
     : null;
   if (!sub) {
     console.error(`[billing] invoice ${invoice.id} has no matching subscription record`);
-    return;
+    return null;
   }
 
   const amount = status === "paid" ? invoice.amount_paid : invoice.amount_due;
@@ -220,11 +220,15 @@ export async function recordInvoice(
     periodEnd: secondsToDate(invoice.period_end),
   };
 
-  await prisma.payment.upsert({
+  // Returns the row id so the caller can hang affiliate commission off the
+  // same payment without a second lookup.
+  const row = await prisma.payment.upsert({
     where: { stripeInvoiceId: invoice.id },
     create: { stripeInvoiceId: invoice.id, ...data },
     update: { status, amount: data.amount, invoiceUrl: data.invoiceUrl },
+    select: { id: true },
   });
+  return row.id;
 }
 
 /** The PaymentIntent behind an invoice, when the payload carries it. */
@@ -235,8 +239,8 @@ function paymentIntentIdOf(invoice: Stripe.Invoice): string | null {
   return typeof pi === "string" ? pi : pi.id;
 }
 
-/** Mark the payment behind a refunded charge as refunded. */
-export async function markChargeRefunded(charge: Stripe.Charge): Promise<void> {
+/** Mark the payment behind a refunded charge as refunded. Returns its row id. */
+export async function markChargeRefunded(charge: Stripe.Charge): Promise<string | null> {
   const paymentIntentId =
     typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
 
@@ -249,18 +253,18 @@ export async function markChargeRefunded(charge: Stripe.Charge): Promise<void> {
       where: { id: existing.id },
       data: { status: charge.amount_refunded >= charge.amount ? "refunded" : existing.status, stripeChargeId: charge.id },
     });
-    return;
+    return charge.amount_refunded >= charge.amount ? existing.id : null;
   }
 
   // No invoice row matched (for example a one-off charge). Record the refund so
   // the history is still complete rather than dropping it.
   const customerId = typeof charge.customer === "string" ? charge.customer : charge.customer?.id;
-  if (!customerId) return;
+  if (!customerId) return null;
   const sub = await prisma.subscription.findUnique({
     where: { stripeCustomerId: customerId },
     select: { id: true, userId: true },
   });
-  if (!sub) return;
+  if (!sub) return null;
 
   await prisma.payment.create({
     data: {
@@ -275,6 +279,8 @@ export async function markChargeRefunded(charge: Stripe.Charge): Promise<void> {
       description: "refund",
     },
   });
+  // A standalone refund row has no original payment to reverse against.
+  return null;
 }
 
 /**

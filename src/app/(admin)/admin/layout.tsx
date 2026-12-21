@@ -15,6 +15,7 @@ const NAV: AdminNavItem[] = [
   { href: "/admin/content", label: "AI Content", icon: "sparkles" },
   { href: "/admin/support", label: "Support", icon: "lifebuoy" },
   { href: "/admin/feedback", label: "Team Feedback", icon: "inbox" },
+  { href: "/admin/affiliates", label: "Affiliates", icon: "dollar" },
   { href: "/admin/security", label: "Security", icon: "lock" },
 ];
 

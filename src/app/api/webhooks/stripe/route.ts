@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { notify } from "@/lib/notifications";
+import { createCommissionForPayment, reverseCommissionForPayment } from "@/lib/affiliate";
 import {
   syncStripeSubscription,
   syncStripeSubscriptionById,
@@ -117,7 +118,11 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
     // ---- Renewals and payment outcomes ------------------------------------
     case "invoice.paid": {
       const invoice = event.data.object as Stripe.Invoice;
-      await recordInvoice(invoice, "paid");
+      const paidPaymentId = await recordInvoice(invoice, "paid");
+      // Affiliate commission is earned here and nowhere else: only a payment
+      // Stripe reports as paid can produce one. Idempotent on paymentId, so a
+      // webhook replay cannot pay a second time.
+      if (paidPaymentId) await createCommissionForPayment(paidPaymentId);
       // A renewal moves the period end, so re-read the subscription rather than
       // inferring the new date from the invoice.
       const subscriptionId = subscriptionIdForInvoice(invoice);
@@ -144,7 +149,8 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
     }
 
     case "charge.refunded": {
-      await markChargeRefunded(event.data.object as Stripe.Charge);
+      const refundedPaymentId = await markChargeRefunded(event.data.object as Stripe.Charge);
+      if (refundedPaymentId) await reverseCommissionForPayment(refundedPaymentId);
       break;
     }
 

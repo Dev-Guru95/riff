@@ -4,6 +4,7 @@ import { getSession, isNativeClient } from "@/lib/auth";
 import { stripe, isStripeConfigured, PLANS, APP_URL, statusGrantsAccess, priceIdFor } from "@/lib/stripe";
 import { syncStripeSubscription } from "@/lib/subscriptions";
 import { quoteCoupon, ensureStripeCoupon, campaignDiscount, ensureCampaignCoupon } from "@/lib/coupons";
+import { referralDiscount, ensureReferralCoupon } from "@/lib/affiliate";
 import { parseBody, ok, fail, withRoute } from "@/lib/api";
 
 // `code` is optional: an empty checkout is the normal path, and the discount
@@ -61,9 +62,21 @@ export const POST = withRoute(async (req: Request) => {
   // A code that covers the whole price is not a Stripe purchase at all —
   // Checkout refuses a zero total — so it is sent to /api/billing/redeem,
   // which activates the plan and records the redemption.
+  // Three things can now take money off: a typed code, the campaign offer, and
+  // the 30% an affiliate's referral earns the customer. All are priced from the
+  // same list price, all are compared, and exactly ONE is applied — the best
+  // for the artist. Stacking 30% referral on a 50% campaign would compound to
+  // 65% off while still paying 30% commission on what little was collected.
   const campaign = campaignDiscount(plan, interval);
+  const referral = await referralDiscount(session.id, interval);
+
   let stripeCouponId: string | null = null;
   let appliedCampaign = false;
+  let appliedReferral = false;
+
+  let bestCents = 0;
+  let best: "code" | "campaign" | "referral" | null = null;
+  let quotedCode: Awaited<ReturnType<typeof quoteCoupon>> | null = null;
 
   if (body.data.code) {
     const quoted = await quoteCoupon(session.id, body.data.code, plan, interval);
@@ -74,14 +87,30 @@ export const POST = withRoute(async (req: Request) => {
         discount: quoted.quote,
       });
     }
-    if (campaign && campaign.discountCents > quoted.quote.discountCents) {
-      stripeCouponId = await ensureCampaignCoupon(plan, interval);
-      appliedCampaign = !!stripeCouponId;
-    }
-    if (!appliedCampaign) stripeCouponId = await ensureStripeCoupon(quoted.quote);
-  } else if (campaign) {
+    quotedCode = quoted;
+    bestCents = quoted.quote.discountCents;
+    best = "code";
+  }
+  if (campaign && campaign.discountCents > bestCents) {
+    bestCents = campaign.discountCents;
+    best = "campaign";
+  }
+  if (referral && referral.discountCents > bestCents) {
+    bestCents = referral.discountCents;
+    best = "referral";
+  }
+
+  if (best === "campaign") {
     stripeCouponId = await ensureCampaignCoupon(plan, interval);
     appliedCampaign = !!stripeCouponId;
+  } else if (best === "referral") {
+    stripeCouponId = await ensureReferralCoupon(interval);
+    appliedReferral = !!stripeCouponId;
+  }
+  // Falls back to the typed code when the better option could not be created,
+  // so a Stripe hiccup never silently charges full price.
+  if (!stripeCouponId && quotedCode && quotedCode.ok) {
+    stripeCouponId = await ensureStripeCoupon(quotedCode.quote);
   }
 
   const existing = await prisma.subscription.findUnique({ where: { userId: session.id } });
@@ -113,10 +142,16 @@ export const POST = withRoute(async (req: Request) => {
         // An existing subscriber applying a code gets it on the subscription
         // itself — there is no Checkout session to carry it.
         ...(stripeCouponId ? { discounts: [{ coupon: stripeCouponId }] } : {}),
-        metadata: { userId: session.id, plan, interval, ...(appliedCampaign ? { campaign: campaign!.campaign } : {}) },
+        metadata: {
+          userId: session.id,
+          plan,
+          interval,
+          ...(appliedCampaign ? { campaign: campaign!.campaign } : {}),
+          ...(appliedReferral ? { referral: "1" } : {}),
+        },
       });
       await syncStripeSubscription(updated, session.id);
-      return ok({ changed: true, plan, interval, url: null, campaignApplied: appliedCampaign });
+      return ok({ changed: true, plan, interval, url: null, campaignApplied: appliedCampaign, referralApplied: appliedReferral });
     }
   }
 
@@ -142,6 +177,7 @@ export const POST = withRoute(async (req: Request) => {
       interval,
       ...(body.data.code ? { riffCode: body.data.code.toUpperCase() } : {}),
       ...(appliedCampaign ? { campaign: campaign!.campaign } : {}),
+      ...(appliedReferral ? { referral: "1" } : {}),
     },
     // Stamped on the subscription itself so every later webhook — renewal,
     // cancellation, a change made from the Stripe dashboard — can map back to

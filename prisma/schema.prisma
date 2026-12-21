@@ -93,6 +93,9 @@ model User {
   bookings         Booking[]
   supportTickets   SupportTicket[]
   leaderboardScore LeaderboardScore?
+  affiliate        Affiliate?
+  referredBy       Referral?        @relation("ReferredUser")
+  releaseProjects  ReleaseProject[]
 
   @@index([referralSource])
 }
@@ -757,6 +760,7 @@ model Payment {
   periodStart           DateTime?
   periodEnd             DateTime?
   createdAt             DateTime      @default(now())
+  commission            Commission?
 
   @@index([userId, createdAt])
 }
@@ -1264,4 +1268,168 @@ model SupportTicket {
   @@index([createdAt])
   // Serves the overdue queue: unanswered tickets, oldest first.
   @@index([firstRespondedAt, createdAt])
+}
+
+
+// ---------------------------------------------------------------------------
+// Affiliate programme (Pro only)
+// ---------------------------------------------------------------------------
+
+/// A Pro subscriber enrolled in the affiliate programme. `code` is the same
+/// value that lands in User.referralSource at signup, so attribution reuses the
+/// existing ?ref= capture rather than a second tracking mechanism.
+model Affiliate {
+  id          String       @id @default(cuid())
+  userId      String       @unique
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code        String       @unique
+  /// active | suspended. Suspended earns nothing new; existing commissions stand.
+  status      String       @default("active")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  clicks      AffiliateClick[]
+  referrals   Referral[]
+  commissions Commission[]
+  payouts     Payout[]
+
+  @@index([status])
+}
+
+/// One row per affiliate per visitor per day. `dedupeKey` is a salted hash of
+/// the IP plus the date — never a raw address — so refreshing a link all day
+/// counts once and the table cannot be used to track individuals.
+model AffiliateClick {
+  id          String    @id @default(cuid())
+  affiliateId String
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  dedupeKey   String
+  createdAt   DateTime  @default(now())
+
+  @@unique([affiliateId, dedupeKey])
+  @@index([affiliateId, createdAt])
+}
+
+/// Attribution, fixed at signup. referredUserId is unique: an account can be
+/// referred once, ever, so a second affiliate cannot claim an existing artist.
+model Referral {
+  id             String       @id @default(cuid())
+  affiliateId    String
+  affiliate      Affiliate    @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  referredUserId String       @unique
+  referredUser   User         @relation("ReferredUser", fields: [referredUserId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  commissions    Commission[]
+
+  @@index([affiliateId, createdAt])
+}
+
+/// Money owed on one payment. paymentId is unique, which is what makes the
+/// Stripe webhook safe to replay: a retry cannot create a second commission.
+model Commission {
+  id          String    @id @default(cuid())
+  affiliateId String
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  referralId  String
+  referral    Referral  @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  paymentId   String    @unique
+  payment     Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  /// What was actually collected, in minor units. The commission basis.
+  basisCents  Int
+  /// Commission rate in basis points. 3000 = 30%.
+  rateBps     Int
+  amountCents Int
+  currency    String    @default("usd")
+  /// pending | approved | rejected | reversed | paid
+  status      String    @default("pending")
+  note        String    @default("")
+  payoutId    String?
+  payout      Payout?   @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  approvedAt  DateTime?
+  rejectedAt  DateTime?
+  reversedAt  DateTime?
+
+  @@index([affiliateId, status])
+  @@index([status, createdAt])
+}
+
+/// A batch payment to an affiliate. Only approved commissions may join one.
+model Payout {
+  id          String       @id @default(cuid())
+  affiliateId String
+  affiliate   Affiliate    @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  amountCents Int
+  currency    String       @default("usd")
+  /// pending | paid | cancelled
+  status      String       @default("pending")
+  reference   String       @default("")
+  createdAt   DateTime     @default(now())
+  paidAt      DateTime?
+  commissions Commission[]
+
+  @@index([affiliateId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Release Projects + 60-day campaign (Pro only)
+// ---------------------------------------------------------------------------
+
+model ReleaseProject {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  artistName     String    @default("")
+  /// single | ep | album
+  releaseType    String    @default("single")
+  genre          String    @default("")
+  releaseDate    DateTime?
+  /// Served through /api/uploads like every other user file.
+  artworkPath    String?
+  /// JSON arrays, matching how the rest of the schema stores lists on SQLite-era models.
+  trackTitles    String    @default("[]")
+  platforms      String    @default("[]")
+  streamingLinks String    @default("[]")
+  description    String    @default("")
+  targetAudience String    @default("")
+  objectives     String    @default("")
+  tone           String    @default("")
+  extraNotes     String    @default("")
+  notes          String    @default("")
+  /// none | ready | failed. A generated campaign is kept, never rebuilt on open.
+  campaignStatus String    @default("none")
+  campaignGeneratedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  tasks          CampaignTask[]
+
+  @@index([userId, createdAt])
+}
+
+/// One scheduled activity in the 60-day plan.
+model CampaignTask {
+  id          String         @id @default(cuid())
+  projectId   String
+  project     ReleaseProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// 1..60, relative to the campaign start.
+  day         Int
+  /// awareness | pre_release | release_week | post_release
+  phase       String
+  title       String
+  body        String         @default("")
+  /// tiktok | reel | short | bts | teaser | countdown | post | community | other
+  contentType String         @default("other")
+  caption     String         @default("")
+  hashtags    String         @default("[]")
+  completed   Boolean        @default(false)
+  completedAt DateTime?
+  /// True when the artist added it themselves rather than the generator.
+  custom      Boolean        @default(false)
+  orderIndex  Int            @default(0)
+  notes       String         @default("")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([projectId, day])
+  @@index([projectId, completed])
 }
