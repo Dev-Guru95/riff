@@ -18,9 +18,13 @@ const LINKS: NavItem[] = [
   { href: "/studio", label: "Studio", icon: "disc" },
   { href: "/audit", label: "Audit", icon: "layers" },
   { href: "/roadmap", label: "Roadmap", icon: "route" },
+  // "Releases", not "Projects": the Projects tab is the Kanban boards, and
+  // two entries with one name read as the same feature twice.
+  { href: "/releases", label: "Releases", icon: "music" },
   { href: "/community", label: "Community", icon: "community" },
   // Same name as the web nav and the page title: one feature, one name.
   { href: "/leaderboard", label: "Leaderboard", icon: "trophy" },
+  { href: "/affiliate", label: "Affiliate", icon: "dollar" },
   { href: "/pricing", label: "Plans", icon: "card" },
   // Account deletion must be discoverable from inside the app (Play policy).
   { href: "/settings", label: "Settings", icon: "settings" },

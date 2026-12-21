@@ -20,6 +20,7 @@ const TOOLKIT = [
   { href: "/audit", icon: "📈", title: "Social Audit", body: "Track real growth" },
   { href: "/roadmap", icon: "🧭", title: "Roadmap", body: "30/90-day plans" },
   { href: "/community", icon: "🤝", title: "Community", body: "Join on Skool" },
+  { href: "/releases", icon: "🎵", title: "Releases", body: "60-day campaigns" },
   { href: "/leaderboard", icon: "🏆", title: "Leaderboard", body: "Global ranks" },
   { href: "/certificates", icon: "🎓", title: "Certificates", body: "Your credentials" },
 ] as const;

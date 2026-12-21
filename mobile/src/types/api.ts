@@ -917,3 +917,102 @@ export type AdminFeedbackResponse = {
     answers: { label: string; value: string }[];
   }[];
 };
+
+// ===== Affiliate programme (web: /affiliate, GET|POST /api/affiliate) =====
+// The app calls the web endpoints directly rather than an /api/mobile mirror,
+// the way the coach screen does: commission maths must have exactly one
+// implementation, and a second copy is a second thing to get wrong.
+
+export type AffiliateStatsDTO = {
+  /** One per visitor per day — the server never stores a raw IP. */
+  clicks: number;
+  registrations: number;
+  payingReferrals: number;
+  conversionRate: number;
+  pendingCents: number;
+  approvedCents: number;
+  paidCents: number;
+  totalEarnedCents: number;
+  currency: string;
+};
+
+export type AffiliateCommissionDTO = {
+  id: string;
+  amountCents: number;
+  currency: string;
+  status: "pending" | "approved" | "paid" | "rejected" | "reversed" | string;
+  createdAt: ISODate;
+  note: string;
+};
+
+export type AffiliatePayoutDTO = {
+  id: string;
+  amountCents: number;
+  currency: string;
+  status: string;
+  createdAt: ISODate;
+  paidAt: ISODate | null;
+};
+
+export type AffiliateResponse = {
+  /** False for a free member: they see the offer, never an error. */
+  eligible: boolean;
+  joined: boolean;
+  status: string | null;
+  code: string | null;
+  link: string | null;
+  commissionPercent: number;
+  referralDiscountPercent: number;
+  stats: AffiliateStatsDTO | null;
+  commissions: AffiliateCommissionDTO[];
+  payouts: AffiliatePayoutDTO[];
+};
+
+// ===== Release Projects (web: /releases, /api/projects) =====
+
+export type ReleaseProjectSummary = {
+  id: string;
+  name: string;
+  artistName: string;
+  releaseType: string;
+  releaseDate: ISODate | null;
+  artworkPath: string | null;
+  campaignStatus: string;
+  createdAt: ISODate;
+  taskCount: number;
+  completedCount: number;
+};
+
+export type ProjectsResponse = { eligible: boolean; projects: ReleaseProjectSummary[] };
+
+export type CampaignTaskDTO = {
+  id: string;
+  day: number;
+  phase: "awareness" | "pre_release" | "release_week" | "post_release" | string;
+  title: string;
+  body: string;
+  contentType: string;
+  caption: string;
+  hashtags: string[];
+  completed: boolean;
+  custom: boolean;
+  notes: string;
+};
+
+export type ProjectDetailResponse = {
+  project: {
+    id: string;
+    name: string;
+    artistName: string;
+    releaseType: string;
+    genre: string;
+    releaseDate: ISODate | null;
+    artworkPath: string | null;
+    trackTitles: string[];
+    platforms: string[];
+    description: string;
+    campaignStatus: string;
+    notes: string;
+  };
+  tasks: CampaignTaskDTO[];
+};
