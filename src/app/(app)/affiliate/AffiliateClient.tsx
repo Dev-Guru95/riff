@@ -98,7 +98,7 @@ export function AffiliateClient({
 
       {stats ? (
         <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-6">
-          <StatCard label="Clicks" value={String(stats.clicks)} />
+          <StatCard label="Unique clicks" value={String(stats.clicks)} />
           <StatCard label="Registrations" value={String(stats.registrations)} />
           <StatCard label="Paying referrals" value={String(stats.payingReferrals)} />
           <StatCard label="Conversion" value={`${Math.round(stats.conversionRate * 100)}%`} />

@@ -55,7 +55,7 @@ export function AffiliatesClient({
               <div className="min-w-0">
                 <p className="font-medium">{a.email}</p>
                 <p className="text-xs text-[var(--muted)]">
-                  <code>{a.code}</code> · {a.clicks} clicks · {a.referrals} registrations
+                  <code>{a.code}</code> · {a.clicks} unique clicks · {a.referrals} registrations
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1">
                   pending {money(a.pendingCents)} · approved {money(a.approvedCents)} · paid {money(a.paidCents)}

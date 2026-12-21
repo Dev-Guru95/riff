@@ -99,6 +99,11 @@ export async function getOrCreateAffiliate(
  * Count a link visit. Deduped per affiliate per visitor per day from a salted
  * hash, so the raw IP is never stored and a refresh loop cannot inflate clicks.
  */
+/**
+ * One click per visitor per day. The dashboard therefore says "unique clicks",
+ * not "clicks": two taps from the same phone are one, which is the honest
+ * number to show and the price of never storing a raw IP.
+ */
 export async function recordClick(code: string, ip: string): Promise<void> {
   const affiliate = await prisma.affiliate.findUnique({
     where: { code },

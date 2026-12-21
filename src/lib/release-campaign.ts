@@ -134,6 +134,64 @@ function briefBlock(p: ProjectBrief): string {
   return lines.join("\n");
 }
 
+/**
+ * Parse the model's JSON, salvaging a truncated array.
+ *
+ * A long phase can still run the response past max_tokens and cut the array
+ * mid-object. JSON.parse then throws and the whole phase is lost, even though
+ * fifteen complete activities arrived before the cut. So on a parse failure we
+ * walk the array and keep every complete top-level object, discarding only the
+ * partial one at the end.
+ */
+export function parseTaskArray(text: string): unknown {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1) return { tasks: [] };
+
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch {
+    // Fall through to salvage.
+  }
+
+  const open = text.indexOf("[", start);
+  if (open === -1) return { tasks: [] };
+
+  const tasks: unknown[] = [];
+  let depth = 0;
+  let objStart = -1;
+  let inStr = false;
+  let escaped = false;
+
+  for (let i = open + 1; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inStr) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === "{") { if (depth === 0) objStart = i; depth += 1; continue; }
+    if (ch === "}") {
+      depth -= 1;
+      if (depth === 0 && objStart !== -1) {
+        try {
+          tasks.push(JSON.parse(text.slice(objStart, i + 1)));
+        } catch {
+          // An object we cannot read is simply not an activity.
+        }
+        objStart = -1;
+      }
+      continue;
+    }
+    if (ch === "]" && depth === 0) break;
+  }
+
+  console.warn(`[release-campaign] response was truncated; salvaged ${tasks.length} activities`);
+  return { tasks };
+}
+
 function coerceTasks(raw: unknown, phase: Phase, from: number, to: number): GeneratedTask[] {
   const list = (raw as { tasks?: unknown[] })?.tasks;
   if (!Array.isArray(list)) return [];
@@ -173,7 +231,7 @@ async function generatePhase(brief: ProjectBrief, phase: (typeof PHASES)[number]
         content: [
           `PHASE: ${phase.label} (days ${phase.from}-${phase.to} of a 60-day campaign).`,
           `GOAL: ${phase.brief}`,
-          `Produce ${Math.min(span, 16)} activities spread across days ${phase.from} to ${phase.to}.`,
+          `Produce ${Math.min(span, 14)} activities spread across days ${phase.from} to ${phase.to}.`,
           "Vary the content types; include short-form video concepts, behind-the-scenes,",
           "storytelling, fan engagement and community building where they fit the phase.",
           "",
@@ -183,11 +241,12 @@ async function generatePhase(brief: ProjectBrief, phase: (typeof PHASES)[number]
         ].join("\n"),
       },
     ],
-    maxTokens: 3000,
+    // 3000 truncated the two 20-day phases mid-array in testing; DeepSeek
+    // allows 8192 and a full phase measures ~5-6k.
+    maxTokens: 8000,
     json: true,
   });
-  const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-  return coerceTasks(json, phase.key, phase.from, phase.to);
+  return coerceTasks(parseTaskArray(text), phase.key, phase.from, phase.to);
 }
 
 /**
@@ -259,8 +318,7 @@ export async function regenerateTask(
       maxTokens: 700,
       json: true,
     });
-    const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    return coerceTasks(json, task.phase, phase.from, phase.to)[0] ?? null;
+    return coerceTasks(parseTaskArray(text), task.phase, phase.from, phase.to)[0] ?? null;
   } catch (err) {
     console.error("[release-campaign] regenerate failed:", err);
     aiMockFallback("release-campaign", err);
