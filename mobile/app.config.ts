@@ -24,7 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_PROD ? "Riff" : `Riff (${APP_ENV})`,
   slug: "riff",
   owner: process.env.EXPO_OWNER || undefined,
-  version: "2.1.0",
+  version: "2.1.1",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "riff",
@@ -40,9 +40,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: ANDROID_PACKAGE,
     // Must stay above the WebView app's versionCode (1), and above every
-    // versionCode already uploaded to Play: 2 is the build now live, so a
-    // release carrying the affiliate and Release Projects screens needs 3.
-    versionCode: 3,
+    // versionCode already uploaded to Play: 3 is the build now live (the
+    // affiliate and Release Projects screens), so the Checkout amounts fix
+    // goes out as 4.
+    versionCode: 4,
     adaptiveIcon: {
       backgroundColor: "#050505",
       foregroundImage: "./assets/images/android-icon-foreground.png",
