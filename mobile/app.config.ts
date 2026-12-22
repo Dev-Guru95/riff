@@ -85,6 +85,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         imageWidth: 140,
       },
     ],
+    // Reapplies Android release signing after every prebuild. Without it the
+    // generated release buildType signs with the DEBUG key and Play refuses
+    // the upload. Reads a gitignored keystore.properties at build time; no
+    // secret is stored in this repo. See plugins/withReleaseSigning.js.
+    "./plugins/withReleaseSigning",
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
   extra: {
