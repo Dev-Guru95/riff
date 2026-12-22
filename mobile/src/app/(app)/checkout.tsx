@@ -230,10 +230,10 @@ export default function Checkout() {
                 // whole price simply cannot complete here. Where else a plan might
                 // be obtained is deliberately not mentioned.
                 <Card style={{ padding: 20, gap: 6 }}>
-                  <Text weight="semibold">This code doesn\u2019t cover the full plan</Text>
+                  <Text weight="semibold">This code doesn’t cover the full plan</Text>
                   <Text variant="small">
                     {quote
-                      ? "It reduces the price but doesn\u2019t bring it to zero, so it can\u2019t be activated here. A code that covers the plan in full will activate it straight away."
+                      ? "It reduces the price but doesn’t bring it to zero, so it can’t be activated here. A code that covers the plan in full will activate it straight away."
                       : "Enter a code that covers the plan in full and it will activate straight away."}
                   </Text>
                 </Card>
