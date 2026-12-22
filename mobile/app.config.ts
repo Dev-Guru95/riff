@@ -24,7 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_PROD ? "Riff" : `Riff (${APP_ENV})`,
   slug: "riff",
   owner: process.env.EXPO_OWNER || undefined,
-  version: "2.1.1",
+  version: "2.1.2",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "riff",
@@ -40,10 +40,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: ANDROID_PACKAGE,
     // Must stay above the WebView app's versionCode (1), and above every
-    // versionCode already uploaded to Play: 3 is the build now live (the
-    // affiliate and Release Projects screens), so the Checkout amounts fix
-    // goes out as 4.
-    versionCode: 4,
+    // versionCode already uploaded to Play. 4 went to internal testing
+    // mislabelled "Riff (development)" -- it was built without
+    // EXPO_PUBLIC_APP_ENV=production, so the name below took its non-prod
+    // branch. 5 is that same build with the flag set. Build this with
+    // EXPO_PUBLIC_APP_ENV=production or the label regresses again.
+    versionCode: 5,
     adaptiveIcon: {
       backgroundColor: "#050505",
       foregroundImage: "./assets/images/android-icon-foreground.png",
