@@ -117,34 +117,50 @@ export default function AffiliateScreen() {
                   <>
                     <Section title="Performance">
                       <View style={styles.grid}>
-                        <StatCard value={d.stats.clicks} label="Unique clicks" />
-                        <StatCard value={d.stats.registrations} label="Registrations" />
-                        <StatCard value={d.stats.payingReferrals} label="Paying referrals" />
-                        <StatCard
-                          value={`${Math.round(d.stats.conversionRate * 100)}%`}
-                          label="Conversion"
-                        />
+                        <View style={styles.tile}>
+                          <StatCard value={d.stats.clicks} label="Unique clicks" />
+                        </View>
+                        <View style={styles.tile}>
+                          <StatCard value={d.stats.registrations} label="Registrations" />
+                        </View>
+                        <View style={styles.tile}>
+                          <StatCard value={d.stats.payingReferrals} label="Paying referrals" />
+                        </View>
+                        <View style={styles.tile}>
+                          <StatCard
+                            value={`${Math.round(d.stats.conversionRate * 100)}%`}
+                            label="Conversion"
+                          />
+                        </View>
                       </View>
                     </Section>
 
                     <Section title="Earnings">
                       <View style={styles.grid}>
-                        <StatCard
-                          value={formatMoney(d.stats.totalEarnedCents, d.stats.currency)}
-                          label="Total earned"
-                        />
-                        <StatCard
-                          value={formatMoney(d.stats.pendingCents, d.stats.currency)}
-                          label="Pending"
-                        />
-                        <StatCard
-                          value={formatMoney(d.stats.approvedCents, d.stats.currency)}
-                          label="Approved"
-                        />
-                        <StatCard
-                          value={formatMoney(d.stats.paidCents, d.stats.currency)}
-                          label="Paid"
-                        />
+                        <View style={styles.tile}>
+                          <StatCard
+                            value={formatMoney(d.stats.totalEarnedCents, d.stats.currency)}
+                            label="Total earned"
+                          />
+                        </View>
+                        <View style={styles.tile}>
+                          <StatCard
+                            value={formatMoney(d.stats.pendingCents, d.stats.currency)}
+                            label="Pending"
+                          />
+                        </View>
+                        <View style={styles.tile}>
+                          <StatCard
+                            value={formatMoney(d.stats.approvedCents, d.stats.currency)}
+                            label="Approved"
+                          />
+                        </View>
+                        <View style={styles.tile}>
+                          <StatCard
+                            value={formatMoney(d.stats.paidCents, d.stats.currency)}
+                            label="Paid"
+                          />
+                        </View>
                       </View>
                     </Section>
                   </>
@@ -209,6 +225,9 @@ export default function AffiliateScreen() {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  // Two per row: four flex:1 cards collapse to ~75dp on a 360dp screen and
+  // break their labels mid-word ("Regist/rations"). Matches the home grid.
+  tile: { width: "47%", flexGrow: 1, maxWidth: "48.5%" },
   row: { flexDirection: "row", gap: 10, marginTop: 12 },
   between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   link: { marginTop: 6, marginBottom: 2, color: colors.foreground },
