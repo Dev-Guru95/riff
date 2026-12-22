@@ -189,23 +189,33 @@ export default function Checkout() {
                 ) : null}
               </Card>
 
-              {/* Summary */}
-              <Card style={{ padding: 20, gap: 8 }}>
-                <Text weight="semibold" style={{ marginBottom: 4 }}>Summary</Text>
-                <Row label={`${info?.name ?? plan} plan`} value={money(originalCents)} />
-                <Row
-                  label={quote ? `Discount (${quote.code})` : "Discount"}
-                  value={discountCents > 0 ? `−${money(discountCents)}` : money(0)}
-                  tone={discountCents > 0 ? colors.success : undefined}
-                />
-                <View style={styles.divider} />
-                <Row label="Total due today" value={money(finalCents)} strong />
-                {finalCents === 0 && quote ? (
+              {/* Summary — only once a code covers the plan in full, where it is
+                  a receipt for a redemption rather than a price.
+
+                  It used to render unconditionally, so arriving here showed the
+                  plan price and a "Total due today" equal to it, and a partial
+                  code just made that figure smaller. Both are wrong twice over:
+                  an amount payable alongside a plan reads as an offer to sell
+                  (App Store 3.1.1 / Play Payments), and the app cannot take
+                  payment at all — the card below tells the artist this very
+                  code cannot be completed here. Quoting someone a total they
+                  are then refused is worse than quoting them nothing. */}
+              {quote?.free ? (
+                <Card style={{ padding: 20, gap: 8 }}>
+                  <Text weight="semibold" style={{ marginBottom: 4 }}>Summary</Text>
+                  <Row label={`${info?.name ?? plan} plan`} value={money(originalCents)} />
+                  <Row
+                    label={`Discount (${quote.code})`}
+                    value={discountCents > 0 ? `−${money(discountCents)}` : money(0)}
+                    tone={discountCents > 0 ? colors.success : undefined}
+                  />
+                  <View style={styles.divider} />
+                  <Row label="Total due today" value={money(finalCents)} strong />
                   <Text variant="caption" color={colors.success}>
                     Nothing to pay — activate below.
                   </Text>
-                ) : null}
-              </Card>
+                </Card>
+              ) : null}
 
               {quote?.free ? (
                 <Button

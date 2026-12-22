@@ -11,10 +11,12 @@
 // So: no Upgrade buttons, no "subscribe at …" copy, nothing that opens a
 // browser to buy. What the app does have is a code redemption: "Have a code?"
 // opens /checkout, where a discount code is validated by the server and, when
-// it covers the whole price, activates the plan with nothing charged. Prices
-// are shown there (and here) so that summary can say what the code took off —
-// showing a price is not selling one, and no amount above zero can be paid in
-// the app. If paid upgrades ever need to happen in-app, the compliant route is
+// it covers the whole price, activates the plan with nothing charged. No
+// price is shown on this screen at all, and /checkout shows amounts only
+// once a code covers the plan in full — at that point the figures are a
+// receipt for a redemption, not an offer, and the total is zero.
+//
+// If paid upgrades ever need to happen in-app, the compliant route is
 // StoreKit / Play Billing, not a link.
 //
 // Data: GET /api/mobile/billing (read-only).
